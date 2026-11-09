@@ -9,8 +9,10 @@ using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using BLL.DTOs;
+using BLL.DTOs.Customer;
 using BLL.DTOs.Invoice;
 using BLL.Services.Interfaces;
+using GUI.Forms.Customers;
 using GUI.UserControls;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -40,6 +42,13 @@ namespace GUI.Forms.Sales
         private string _discountReason = ""; // Ghi chú / lý do giảm giá
         private decimal _tax = 0;            // sau này tính theo cấu hình VAT
 
+        // Quản lý khách hàng chọn tại POS
+        private CustomerDto? _selectedCustomer;
+        private Panel pnlCustomerHeader = null!;
+        private Label lblCustomerName = null!;
+        private Label lblCustomerInfo = null!;
+        private Button btnSelectCustomer = null!;
+
         public POSControl()
         {
             InitializeComponent();
@@ -49,6 +58,7 @@ namespace GUI.Forms.Sales
             SetupCategoryChips();
             SetupSearch();
             SetupDiscountInteractions();
+            SetupCustomerInteractions();
 
             flpCart.Resize += (s, e) => ResizeCartItems();
             btnPay.Click += BtnPay_Click;
@@ -150,7 +160,7 @@ namespace GUI.Forms.Sales
 
         private void LoadFakeProducts()
         {
-            // ĐỔI 3: thêm tên file ảnh ở cuối mỗi dòng
+            _allProducts.Clear();
             _allProducts.AddRange(new[]
             {
                 new ProductItem(1,  "Chuột Logitech G102", 5000, 50, 1, "880123456789", "g102.jpg"),
@@ -468,6 +478,141 @@ namespace GUI.Forms.Sales
             }
         }
 
+        // ---------- Xử lý khách hàng tại quầy POS ----------
+        private void SetupCustomerInteractions()
+        {
+            pnlCustomerHeader = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 52,
+                BackColor = Color.FromArgb(240, 249, 255),
+                Padding = new Padding(12, 6, 12, 6),
+                Cursor = Cursors.Hand
+            };
+            pnlCustomerHeader.Paint += (s, e) =>
+            {
+                using var p = new Pen(Color.FromArgb(186, 230, 253), 1);
+                e.Graphics.DrawRectangle(p, 0, 0, pnlCustomerHeader.Width - 1, pnlCustomerHeader.Height - 1);
+            };
+
+            var picUser = new Label
+            {
+                Text = "👤",
+                Font = new Font("Segoe UI", 14F),
+                Dock = DockStyle.Left,
+                Width = 30,
+                TextAlign = ContentAlignment.MiddleCenter
+            };
+
+            var pnlText = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(4, 2, 4, 2)
+            };
+
+            lblCustomerName = new Label
+            {
+                Text = "Khách lẻ (Vãng lai)",
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = Color.FromArgb(15, 23, 42),
+                Dock = DockStyle.Top,
+                Height = 20,
+                AutoEllipsis = true
+            };
+
+            lblCustomerInfo = new Label
+            {
+                Text = "Nhấp để tìm kiếm hoặc thêm khách tích điểm",
+                Font = new Font("Segoe UI", 8F),
+                ForeColor = Color.FromArgb(100, 116, 139),
+                Dock = DockStyle.Bottom,
+                Height = 18,
+                AutoEllipsis = true
+            };
+
+            pnlText.Controls.Add(lblCustomerName);
+            pnlText.Controls.Add(lblCustomerInfo);
+
+            btnSelectCustomer = new Button
+            {
+                Text = "🔍 Chọn",
+                Font = new Font("Segoe UI Semibold", 8.5F),
+                ForeColor = Color.FromArgb(0, 112, 243),
+                BackColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                Dock = DockStyle.Right,
+                Width = 75,
+                Margin = new Padding(4, 4, 0, 4)
+            };
+            btnSelectCustomer.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
+            btnSelectCustomer.Click += (s, e) =>
+            {
+                if (_selectedCustomer != null)
+                {
+                    _selectedCustomer = null;
+                    UpdateCustomerCard();
+                }
+                else
+                {
+                    OpenCustomerLookupDialog();
+                }
+            };
+
+            pnlCustomerHeader.Controls.Add(pnlText);
+            pnlCustomerHeader.Controls.Add(btnSelectCustomer);
+            pnlCustomerHeader.Controls.Add(picUser);
+
+            pnlCustomerHeader.Click += (s, e) => OpenCustomerLookupDialog();
+            pnlText.Click += (s, e) => OpenCustomerLookupDialog();
+            lblCustomerName.Click += (s, e) => OpenCustomerLookupDialog();
+            lblCustomerInfo.Click += (s, e) => OpenCustomerLookupDialog();
+
+            pnlRight.Controls.Add(pnlCustomerHeader);
+            lblTitle.SendToBack();
+            pnlCustomerHeader.SendToBack(); // thứ tự dock: lblTitle (trên cùng), pnlCustomerHeader (thứ 2), flpCart (fill), pnlSummary (dưới)
+        }
+
+        private void UpdateCustomerCard()
+        {
+            if (_selectedCustomer != null)
+            {
+                lblCustomerName.Text = _selectedCustomer.Name;
+                lblCustomerInfo.Text = $"{_selectedCustomer.Phone} • {_selectedCustomer.RewardPoints}⭐ ({_selectedCustomer.TierName})";
+                lblCustomerName.ForeColor = Color.FromArgb(0, 112, 243);
+                btnSelectCustomer.Text = "✕ Bỏ";
+                btnSelectCustomer.ForeColor = Color.FromArgb(220, 38, 38);
+            }
+            else
+            {
+                lblCustomerName.Text = "Khách lẻ (Vãng lai)";
+                lblCustomerInfo.Text = "Nhấp để tìm kiếm hoặc thêm khách tích điểm";
+                lblCustomerName.ForeColor = Color.FromArgb(15, 23, 42);
+                btnSelectCustomer.Text = "🔍 Chọn";
+                btnSelectCustomer.ForeColor = Color.FromArgb(0, 112, 243);
+            }
+        }
+
+        private void OpenCustomerLookupDialog()
+        {
+            if (Program.ServiceProvider == null) return;
+            using var scope = Program.ServiceProvider.CreateScope();
+            var customerService = scope.ServiceProvider.GetRequiredService<ICustomerService>();
+            using var dlg = new CustomerLookupDialog(customerService);
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+            {
+                if (dlg.IsWalkInCustomer)
+                {
+                    _selectedCustomer = null;
+                }
+                else
+                {
+                    _selectedCustomer = dlg.SelectedCustomer;
+                }
+                UpdateCustomerCard();
+            }
+        }
+
         private void ResizeCartItems()
         {
             int w = flpCart.ClientSize.Width - flpCart.Padding.Horizontal;
@@ -491,6 +636,9 @@ namespace GUI.Forms.Sales
             if (frm.ShowDialog(this) != DialogResult.OK) return;
 
             string invoiceNo = "";
+            int earnedPoints = 0;
+            string customerDisplayName = _selectedCustomer?.Name ?? "Khách lẻ (Vãng lai)";
+
             try
             {
                 if (Program.ServiceProvider != null)
@@ -536,8 +684,10 @@ namespace GUI.Forms.Sales
                         ));
                     }
 
+                    int customerId = _selectedCustomer?.Id ?? 4; // 4 là Khách Lẻ (Vãng lai) trong CSDL
+
                     var dto = new CreateSaleInvoiceDto(
-                        CustomerId: 1, // Khách hàng mặc định trong CSDL (Nguyễn Văn A)
+                        CustomerId: customerId,
                         SubTotal: subtotal,
                         DiscountAmount: _discount,
                         TotalAmount: total,
@@ -545,7 +695,14 @@ namespace GUI.Forms.Sales
                         Items: invoiceItems
                     );
 
-invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
+                    invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
+
+                    // Tự động tích điểm thưởng cho khách hàng nếu là khách định danh
+                    if (_selectedCustomer != null && _selectedCustomer.Id != 4 && _selectedCustomer.Phone != "0000000000")
+                    {
+                        var customerService = scope.ServiceProvider.GetRequiredService<ICustomerService>();
+                        earnedPoints = await customerService.EarnRewardPointsAsync(_selectedCustomer.Id, total);
+                    }
                 }
             }
             catch (Exception ex)
@@ -555,20 +712,30 @@ invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
                 return;
             }
 
+            string pointsNotice = earnedPoints > 0
+                ? $"\n⭐ Tích điểm: {_selectedCustomer!.Name} được cộng +{earnedPoints} điểm thưởng (Tổng điểm: {_selectedCustomer.RewardPoints + earnedPoints} ⭐)!"
+                : "";
+
             MessageBox.Show(
-                $"Thanh toán thành công!\n" +
+                $"Thanh toán thành công!\n\n" +
                 $"Mã hóa đơn: {invoiceNo}\n" +
+                $"Khách hàng: {customerDisplayName}\n" +
                 $"Tổng tiền: {Money(total)}\n" +
-                $"Tiền thừa: {Money(frm.Change)}\n\n" +
-                "Hóa đơn đã được lưu vào hệ thống để thử nghiệm đổi trả.",
+                $"Tiền thừa: {Money(frm.Change)}" +
+                pointsNotice + "\n\n" +
+                "Hóa đơn đã được lưu vào hệ thống và trừ tồn kho thành công.",
                 "Thanh toán hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+            // Xóa giỏ hàng và làm mới tồn kho
             _cart.Clear();
             _discount = 0;
             _discountPercent = 0;
             _isDiscountPercent = false;
             _discountReason = "";
+            _selectedCustomer = null;
+            UpdateCustomerCard();
             RefreshCart();
+            LoadProducts(); // Tải lại số lượng tồn kho mới nhất lên lưới POS
         }
 
         // Các hàm dưới do Designer tạo, giữ lại để khỏi lỗi build.

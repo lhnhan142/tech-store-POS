@@ -42,6 +42,7 @@ namespace GUI.Forms.Main
             {
                 new Page("Bán hàng", "Bán hàng (POS)",       () => new POSControl()),
                 new Page("Bán hàng", "Quản lý đơn hàng",     () => AsChild(_sp!.GetRequiredService<frmDanhSachHoaDon>())),
+                new Page("Bán hàng", "Khách hàng & Tích điểm", () => AsChild(_sp!.GetRequiredService<GUI.Forms.Customers.CustomerManagementForm>())),
                 new Page("Bán hàng", "Yêu cầu đổi trả",      () => AsChild(_sp!.GetRequiredService<frmYeuCauDoiTra>())),
                 new Page("Kho",      "Sản phẩm",             () => AsChild(_sp!.GetRequiredService<ProductForm>())),
                 new Page("Kho",      "Danh mục",             () => AsChild(_sp!.GetRequiredService<CategoryForm>())),

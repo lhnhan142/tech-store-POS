@@ -43,6 +43,7 @@ namespace GUI
                     services.AddScoped<ICategoryRepository, CategoryRepository>();
                     services.AddScoped<IBrandRepository, BrandRepository>();
                     services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+                    services.AddScoped<ICustomerRepository, CustomerRepository>();
                     services.AddScoped<IReturnRepository, ReturnRepository>();
                     services.AddScoped<IReturnPolicyRepository, ReturnPolicyRepository>();
                     services.AddScoped<IStockMovementRepository, StockMovementRepository>();
@@ -62,6 +63,7 @@ namespace GUI
                     services.AddScoped<IBrandService, BrandService>();
                     services.AddScoped<IProductExcelService, ProductExcelService>();
                     services.AddScoped<IInvoiceService, InvoiceService>();
+                    services.AddScoped<ICustomerService, CustomerService>();
                     services.AddScoped<IReturnService, ReturnService>();
                     services.AddScoped<IReturnReportService, ReturnReportService>();
                     services.AddScoped<IEmployeeService, EmployeeService>();
@@ -96,6 +98,7 @@ namespace GUI
                     services.AddTransient<GUI.Forms.InvoiceAndReturn.frmYeuCauDoiTra>();
                     services.AddTransient<GUI.Forms.InvoiceAndReturn.frmNhanHang>();
                     services.AddTransient<GUI.Forms.InvoiceAndReturn.frmBaoCaoDoiTra>();
+                    services.AddTransient<GUI.Forms.Customers.CustomerManagementForm>();
 
                     // 5. Member 5 Modules: HR, Attendance, Payroll, Dashboard, Reports
                     services.AddTransient<GUI.Forms.HumanResource.EmployeeManagementForm>();
@@ -123,6 +126,12 @@ namespace GUI
             if (args.Contains("--don-hang") || args.Contains("--invoice"))
             {
                 Application.Run(ServiceProvider.GetRequiredService<GUI.Forms.InvoiceAndReturn.frmDanhSachHoaDon>());
+                return;
+            }
+
+            if (args.Contains("--customer") || args.Contains("--khach-hang"))
+            {
+                Application.Run(ServiceProvider.GetRequiredService<GUI.Forms.Customers.CustomerManagementForm>());
                 return;
             }
 

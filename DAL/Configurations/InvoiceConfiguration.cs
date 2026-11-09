@@ -50,7 +50,7 @@ namespace DAL.Configurations
 
             // Relationships
             builder.HasOne(x => x.Customer)
-                .WithMany()
+                .WithMany(x => x.Invoices)
                 .HasForeignKey(x => x.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
