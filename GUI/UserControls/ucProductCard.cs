@@ -29,8 +29,15 @@ namespace GUI.UserControls
             // Ảnh vừa khung, không bị méo
             picImage.SizeMode = PictureBoxSizeMode.Zoom;
 
-            // Ô ảnh co giãn theo chiều rộng thẻ
-            Resize += (s, e) => picImage.Height = (int)((Width - Padding.Horizontal) * 0.8);
+            // Ô ảnh co giãn hợp lý, đảm bảo chừa đủ chỗ cho tên và giá
+            void AdjustLayout()
+            {
+                int usableHeight = Height - Padding.Vertical;
+                int maxPicHeight = Math.Max(60, usableHeight - pnlBottom.Height - 48);
+                int desiredPicHeight = (int)((Width - Padding.Horizontal) * 0.68);
+                picImage.Height = Math.Min(maxPicHeight, desiredPicHeight);
+            }
+            Resize += (s, e) => AdjustLayout();
 
             // Click vào bất kỳ chỗ nào trên thẻ đều tính là chọn sản phẩm
             foreach (Control c in new Control[] { this, picImage, lblName, pnlBottom, lblPrice, lblStock })

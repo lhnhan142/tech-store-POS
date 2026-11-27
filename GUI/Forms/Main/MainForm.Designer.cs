@@ -25,6 +25,7 @@ namespace GUI.Forms.Main
             mnuExit = new ToolStripMenuItem();
             pnlHeader = new Panel();
             lblTitle = new Label();
+            lblUserInfo = new Label();
             btnLogout = new ReaLTaiizor.Controls.HopeRoundButton();
             pnlSidebar = new Panel();
             pnlNav = new Panel();
@@ -69,6 +70,7 @@ namespace GUI.Forms.Main
             // 
             pnlHeader.BackColor = Color.White;
             pnlHeader.Controls.Add(lblTitle);
+            pnlHeader.Controls.Add(lblUserInfo);
             pnlHeader.Controls.Add(btnLogout);
             pnlHeader.Dock = DockStyle.Top;
             pnlHeader.Location = new Point(0, 24);
@@ -84,11 +86,25 @@ namespace GUI.Forms.Main
             lblTitle.ForeColor = Color.FromArgb(15, 15, 60);
             lblTitle.Location = new Point(20, 10);
             lblTitle.Name = "lblTitle";
-            lblTitle.Size = new Size(1124, 40);
+            lblTitle.Size = new Size(840, 40);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Tiêu đề trang";
             lblTitle.TextAlign = ContentAlignment.MiddleLeft;
             lblTitle.UseMnemonic = false;
+            // 
+            // lblUserInfo
+            // 
+            lblUserInfo.Dock = DockStyle.Right;
+            lblUserInfo.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
+            lblUserInfo.ForeColor = Color.FromArgb(70, 75, 95);
+            lblUserInfo.Location = new Point(860, 10);
+            lblUserInfo.Name = "lblUserInfo";
+            lblUserInfo.Padding = new Padding(0, 0, 15, 0);
+            lblUserInfo.Size = new Size(270, 40);
+            lblUserInfo.TabIndex = 2;
+            lblUserInfo.Text = "👤 Quản trị viên";
+            lblUserInfo.TextAlign = ContentAlignment.MiddleRight;
+            lblUserInfo.UseMnemonic = false;
             // 
             // btnLogout
             // 
@@ -109,16 +125,17 @@ namespace GUI.Forms.Main
             pnlSidebar.Dock = DockStyle.Left;
             pnlSidebar.Location = new Point(0, 84);
             pnlSidebar.Name = "pnlSidebar";
-            pnlSidebar.Size = new Size(230, 676);
+            pnlSidebar.Size = new Size(240, 676);
             pnlSidebar.TabIndex = 1;
             // 
             // pnlNav
             // 
+            pnlNav.AutoScroll = true;
             pnlNav.BackColor = Color.FromArgb(15, 15, 60);
             pnlNav.Dock = DockStyle.Fill;
             pnlNav.Location = new Point(0, 64);
             pnlNav.Name = "pnlNav";
-            pnlNav.Size = new Size(230, 612);
+            pnlNav.Size = new Size(240, 612);
             pnlNav.TabIndex = 1;
             // 
             // lblBrand
@@ -128,18 +145,19 @@ namespace GUI.Forms.Main
             lblBrand.ForeColor = Color.White;
             lblBrand.Location = new Point(0, 0);
             lblBrand.Name = "lblBrand";
-            lblBrand.Size = new Size(230, 64);
+            lblBrand.Size = new Size(240, 64);
             lblBrand.TabIndex = 0;
             lblBrand.Text = "TECH STORE POS";
             lblBrand.TextAlign = ContentAlignment.MiddleCenter;
             // 
             // pnlContent
             // 
+            pnlContent.AutoScroll = true;
             pnlContent.BackColor = Color.FromArgb(245, 245, 245);
             pnlContent.Dock = DockStyle.Fill;
-            pnlContent.Location = new Point(230, 84);
+            pnlContent.Location = new Point(240, 84);
             pnlContent.Name = "pnlContent";
-            pnlContent.Size = new Size(1050, 676);
+            pnlContent.Size = new Size(1040, 676);
             pnlContent.TabIndex = 0;
             // 
             // MainForm
@@ -153,10 +171,11 @@ namespace GUI.Forms.Main
             Controls.Add(pnlHeader);
             Controls.Add(menuStrip);
             MainMenuStrip = menuStrip;
-            MinimumSize = new Size(1000, 600);
+            MinimumSize = new Size(1024, 600);
             Name = "MainForm";
             StartPosition = FormStartPosition.CenterScreen;
             Text = "Tech Store POS";
+            WindowState = FormWindowState.Maximized;
             menuStrip.ResumeLayout(false);
             menuStrip.PerformLayout();
             pnlHeader.ResumeLayout(false);
@@ -174,6 +193,7 @@ namespace GUI.Forms.Main
         private ToolStripMenuItem mnuExit;
         private Panel pnlHeader;
         private Label lblTitle;
+        private Label lblUserInfo;
         private ReaLTaiizor.Controls.HopeRoundButton btnLogout;
         private Panel pnlSidebar;
         private Panel pnlNav;

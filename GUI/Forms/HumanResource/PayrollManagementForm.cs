@@ -32,6 +32,7 @@ namespace GUI.Forms.HumanResource
         private readonly ComboBox _cboYear = new();
         private readonly ComboBox _cboStatus = new();
         private readonly DataGridView _grid = new();
+        private readonly Label _lblCount = new();
 
         // Buttons
         private readonly HopeRoundButton _btnCreatePayroll = new();
@@ -50,8 +51,11 @@ namespace GUI.Forms.HumanResource
             _scopeFactory = scopeFactory;
 
             Text = "Quản lý Bảng lương Nhân viên";
-            Font = new Font("Segoe UI", 9.5F);
-            BackColor = Color.FromArgb(243, 244, 246);
+            Font = new Font("Segoe UI", 10F);
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(this.S(1200), this.S(720));
+            MinimumSize = new Size(this.S(1000), this.S(600));
+            BackColor = AppTheme.Background;
 
             BuildUi();
             Load += async (_, _) => await LoadDataAsync();
@@ -61,94 +65,161 @@ namespace GUI.Forms.HumanResource
 
         private void BuildUi()
         {
-            // 1. Header
-            var pnlHeader = new Panel
+            var page = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(65),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(12), S(20), S(12))
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                Padding = new Padding(S(24), S(16), S(24), S(22)),
+                BackColor = AppTheme.Background
             };
-            pnlHeader.Paint += (s, e) =>
+            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(78)));   // Header
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(88)));   // KPI Cards
+            page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));      // Content Card
+
+            // 1. Header (Kho style)
+            var header = new TableLayoutPanel
             {
-                using var pen = new Pen(Color.FromArgb(229, 231, 235), 1);
-                e.Graphics.DrawLine(pen, 0, pnlHeader.Height - 1, pnlHeader.Width, pnlHeader.Height - 1);
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
             };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(440)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            var lblTitle = new Label
+            var titles = new TableLayoutPanel
             {
-                Text = "QUẢN LÝ BẢNG LƯƠNG NHÂN VIÊN",
-                Font = new Font("Segoe UI", 13.5F, FontStyle.Bold),
-                ForeColor = AppTheme.Primary,
-                AutoSize = true,
-                UseMnemonic = false,
-                Location = new Point(S(20), S(10))
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
             };
+            titles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(46)));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(26)));
+            titles.Controls.Add(UiKit.MakeLabel("Quản lý bảng lương nhân viên", new Font("Segoe UI Semibold", 17F),
+                AppTheme.TextDark, ContentAlignment.BottomLeft), 0, 0);
+            titles.Controls.Add(UiKit.MakeLabel("Lập bảng lương hàng tháng, tính lương tự động từ dữ liệu chấm công và chốt lương",
+                new Font("Segoe UI", 9.5F), AppTheme.TextMuted, ContentAlignment.TopLeft), 0, 1);
 
-            var lblSub = new Label
+            var topActions = new TableLayoutPanel
             {
-                Text = "Lập bảng lương hàng tháng, tính lương tự động từ dữ liệu chấm công, thưởng/phạt và chốt lương",
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(107, 114, 128),
-                AutoSize = true,
-                UseMnemonic = false,
-                Location = new Point(S(20), S(38))
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(24), 0, S(4))
             };
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 29));
+            topActions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            pnlHeader.Controls.AddRange(new Control[] { lblTitle, lblSub });
+            UiKit.ConfigButton(_btnCreatePayroll, "+ Lập bảng lương", ReaLTaiizor.Util.HopeButtonType.Primary,
+                async (_, _) => await PromptCreatePayrollAsync(), this);
+            UiKit.ConfigButton(_btnExportExcel, "Xuất Excel", ReaLTaiizor.Util.HopeButtonType.Success,
+                async (_, _) => await ExportExcelAsync(), this);
+            UiKit.ConfigButton(_btnExportPdf, "Xuất PDF", ReaLTaiizor.Util.HopeButtonType.Danger,
+                async (_, _) => await ExportPdfAsync(), this);
 
-            // 2. KPI Cards Panel
-            var pnlKpi = new TableLayoutPanel
+            topActions.Controls.Add(_btnCreatePayroll, 0, 0);
+            topActions.Controls.Add(_btnExportExcel, 1, 0);
+            topActions.Controls.Add(_btnExportPdf, 2, 0);
+
+            header.Controls.Add(titles, 0, 0);
+            header.Controls.Add(topActions, 1, 0);
+
+            // 2. KPI Cards Panel (Kho RoundedPanel)
+            var kpiCard = new RoundedPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(90),
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(0, 0, 0, S(14)),
+                Padding = new Padding(S(16), S(6), S(16), S(6))
+            };
+            var kpiTable = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
                 ColumnCount = 4,
                 RowCount = 1,
-                Padding = new Padding(S(20), S(10), S(20), S(8)),
-                BackColor = Color.Transparent
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
-            pnlKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            pnlKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            pnlKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
-            pnlKpi.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            for (int i = 0; i < 4; i++) kpiTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            kpiTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            pnlKpi.Controls.Add(CreateKpiCard("TỔNG CHI LƯƠNG NĂM", _lblTotalAnnualExpense, "0 đ", AppTheme.Primary), 0, 0);
-            pnlKpi.Controls.Add(CreateKpiCard("KỲ LƯƠNG GẦN NHẤT", _lblLatestPayrollExpense, "0 đ", Color.FromArgb(16, 185, 129)), 1, 0);
-            pnlKpi.Controls.Add(CreateKpiCard("TỔNG SỐ KỲ LƯƠNG", _lblTotalPayrolls, "0 kỳ", Color.FromArgb(99, 102, 241)), 2, 0);
-            pnlKpi.Controls.Add(CreateKpiCard("BẢN NHÁP CHƯA CHỐT", _lblDraftPayrolls, "0 kỳ", Color.FromArgb(245, 158, 11)), 3, 0);
+            kpiTable.Controls.Add(CreateKpiItem("TỔNG CHI LƯƠNG NĂM", _lblTotalAnnualExpense, "0 đ", AppTheme.Primary), 0, 0);
+            kpiTable.Controls.Add(CreateKpiItem("KỲ LƯƠNG GẦN NHẤT", _lblLatestPayrollExpense, "0 đ", Color.FromArgb(16, 185, 129)), 1, 0);
+            kpiTable.Controls.Add(CreateKpiItem("TỔNG SỐ KỲ LƯƠNG", _lblTotalPayrolls, "0 kỳ", Color.FromArgb(99, 102, 241)), 2, 0);
+            kpiTable.Controls.Add(CreateKpiItem("BẢN NHÁP CHƯA CHỐT", _lblDraftPayrolls, "0 kỳ", Color.FromArgb(245, 158, 11)), 3, 0);
+            kpiCard.Controls.Add(kpiTable);
 
-            // 3. Toolbar & Actions
-            var pnlToolbar = new Panel
+            // 3. Content Card (Kho RoundedPanel)
+            var contentCard = new RoundedPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(58),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(10), S(20), S(10))
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(S(18)),
+                Margin = Padding.Empty
             };
-            pnlToolbar.Paint += (s, e) =>
+            var contentTable = new TableLayoutPanel
             {
-                using var pen = new Pen(Color.FromArgb(229, 231, 235), 1);
-                e.Graphics.DrawLine(pen, 0, pnlToolbar.Height - 1, pnlToolbar.Width, pnlToolbar.Height - 1);
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
+            contentTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            contentTable.RowStyles.Add(new RowStyle(SizeType.Absolute, S(52)));  // Toolbar
+            contentTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));     // Grid
+            contentTable.RowStyles.Add(new RowStyle(SizeType.Absolute, S(28)));  // Summary / Count
 
+            // Toolbar: Left (Filters) | Right (Action Buttons)
+            var toolbar = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(0, 0, 0, S(8))
+            };
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(660)));
+            toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            // Left Filters
+            var filterFlow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(4), 0, 0)
+            };
             var lblYear = new Label
             {
                 Text = "Năm:",
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Location = new Point(S(20), S(18)),
-                ForeColor = Color.FromArgb(55, 65, 81)
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = AppTheme.TextMuted,
+                Margin = new Padding(0, S(8), S(4), 0)
             };
-
             _cboYear.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboYear.Font = new Font("Segoe UI", 9.5F);
-            _cboYear.Size = new Size(S(90), S(32));
-            _cboYear.Location = new Point(S(65), S(14));
+            _cboYear.Size = new Size(S(90), S(34));
             int currentYear = DateTime.Now.Year;
-            for (int y = currentYear - 3; y <= currentYear + 1; y++)
-            {
-                _cboYear.Items.Add(y);
-            }
+            _cboYear.Items.Clear();
+            for (int y = currentYear - 3; y <= currentYear + 1; y++) _cboYear.Items.Add(y);
             _cboYear.SelectedItem = currentYear;
             _cboYear.SelectedIndexChanged += async (_, _) => await LoadDataAsync();
 
@@ -156,121 +227,102 @@ namespace GUI.Forms.HumanResource
             {
                 Text = "Trạng thái:",
                 AutoSize = true,
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                Location = new Point(S(170), S(18)),
-                ForeColor = Color.FromArgb(55, 65, 81)
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = AppTheme.TextMuted,
+                Margin = new Padding(S(16), S(8), S(4), 0)
             };
-
             _cboStatus.DropDownStyle = ComboBoxStyle.DropDownList;
             _cboStatus.Font = new Font("Segoe UI", 9.5F);
-            _cboStatus.Size = new Size(S(130), S(32));
-            _cboStatus.Location = new Point(S(245), S(14));
+            _cboStatus.Size = new Size(S(130), S(34));
+            _cboStatus.Items.Clear();
             _cboStatus.Items.AddRange(new object[] { "Tất cả", "Bản nháp", "Đã chốt" });
             _cboStatus.SelectedIndex = 0;
             _cboStatus.SelectedIndexChanged += (_, _) => FilterData();
 
-            // Action Buttons
-            ConfigureButton(_btnCreatePayroll, "+ Lập bảng lương", AppTheme.Primary, S(125), S(36));
-            _btnCreatePayroll.Margin = new Padding(S(3), 0, 0, 0);
-            _btnCreatePayroll.Click += async (_, _) => await PromptCreatePayrollAsync();
+            filterFlow.Controls.AddRange(new Control[] { lblYear, _cboYear, lblStatus, _cboStatus });
 
-            ConfigureButton(_btnRecalculate, "Tính lại công & lương", Color.FromArgb(79, 70, 229), S(135), S(36));
-            _btnRecalculate.Margin = new Padding(S(3), 0, 0, 0);
-            _btnRecalculate.Click += async (_, _) => await RecalculatePayrollAsync();
-
-            ConfigureButton(_btnFinalize, "Chốt bảng lương", Color.FromArgb(16, 185, 129), S(115), S(36));
-            _btnFinalize.Margin = new Padding(S(3), 0, 0, 0);
-            _btnFinalize.Click += async (_, _) => await FinalizePayrollAsync();
-
-            ConfigureButton(_btnViewDetail, "Xem chi tiết", Color.FromArgb(59, 130, 246), S(95), S(36));
-            _btnViewDetail.Margin = new Padding(S(3), 0, 0, 0);
-            _btnViewDetail.Click += (_, _) => ViewPayrollDetail();
-
-            ConfigureButton(_btnExportExcel, "Xuất Excel", Color.FromArgb(34, 197, 94), S(85), S(36));
-            _btnExportExcel.Margin = new Padding(S(3), 0, 0, 0);
-            _btnExportExcel.Click += async (_, _) => await ExportExcelAsync();
-
-            ConfigureButton(_btnExportPdf, "Xuất PDF", Color.FromArgb(239, 68, 68), S(80), S(36));
-            _btnExportPdf.Margin = new Padding(S(3), 0, 0, 0);
-            _btnExportPdf.Click += async (_, _) => await ExportPdfAsync();
-
-            ConfigureButton(_btnDelete, "Xóa nháp", Color.FromArgb(156, 163, 175), S(75), S(36));
-            _btnDelete.Margin = new Padding(S(3), 0, 0, 0);
-            _btnDelete.Click += async (_, _) => await DeletePayrollAsync();
-
-            ConfigureButton(_btnRefresh, "Làm mới", Color.FromArgb(107, 114, 128), S(75), S(36));
-            _btnRefresh.Margin = new Padding(S(3), 0, 0, 0);
-            _btnRefresh.Click += async (_, _) => await LoadDataAsync();
-
-            // Right-aligned flow for buttons
-            var pnlButtons = new FlowLayoutPanel
+            // Right Action Buttons in a dedicated TableLayoutPanel (no wrapping, no clipping!)
+            var actionTable = new TableLayoutPanel
             {
-                Dock = DockStyle.Right,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(0, S(8), 0, 0),
-                BackColor = Color.Transparent
+                Dock = DockStyle.Fill,
+                ColumnCount = 5,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(2), 0, S(2))
             };
-            pnlButtons.Controls.AddRange(new Control[]
-            {
-                _btnCreatePayroll,
-                _btnRecalculate,
-                _btnFinalize,
-                _btnViewDetail,
-                _btnExportExcel,
-                _btnExportPdf,
-                _btnDelete,
-                _btnRefresh
-            });
+            actionTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(155))); // Chốt bảng lương
+            actionTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(145))); // Tính lại lương
+            actionTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(130))); // Xem chi tiết
+            actionTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(110))); // Xóa nháp
+            actionTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(110))); // Làm mới
+            actionTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            pnlToolbar.Controls.AddRange(new Control[] { pnlButtons, lblYear, _cboYear, lblStatus, _cboStatus });
+            UiKit.ConfigButton(_btnFinalize, "Chốt bảng lương", ReaLTaiizor.Util.HopeButtonType.Success,
+                async (_, _) => await FinalizePayrollAsync(), this);
+            UiKit.ConfigButton(_btnRecalculate, "Tính lại lương", ReaLTaiizor.Util.HopeButtonType.Primary,
+                async (_, _) => await RecalculatePayrollAsync(), this);
+            UiKit.ConfigButton(_btnViewDetail, "Xem chi tiết", ReaLTaiizor.Util.HopeButtonType.Primary,
+                (_, _) => ViewPayrollDetail(), this);
+            UiKit.ConfigButton(_btnDelete, "Xóa nháp", ReaLTaiizor.Util.HopeButtonType.Danger,
+                async (_, _) => await DeletePayrollAsync(), this);
+            UiKit.ConfigButton(_btnRefresh, "Làm mới", ReaLTaiizor.Util.HopeButtonType.Default,
+                async (_, _) => await LoadDataAsync(), this);
 
-            // 4. DataGridView
+            actionTable.Controls.Add(_btnFinalize, 0, 0);
+            actionTable.Controls.Add(_btnRecalculate, 1, 0);
+            actionTable.Controls.Add(_btnViewDetail, 2, 0);
+            actionTable.Controls.Add(_btnDelete, 3, 0);
+            actionTable.Controls.Add(_btnRefresh, 4, 0);
+
+            toolbar.Controls.Add(filterFlow, 0, 0);
+            toolbar.Controls.Add(actionTable, 1, 0);
+
+            // Grid
             BuildGrid();
 
-            var pnlGridContainer = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(S(20), S(12), S(20), S(16)),
-                BackColor = Color.FromArgb(243, 244, 246)
-            };
-            pnlGridContainer.Controls.Add(_grid);
+            // Record count
+            _lblCount.Dock = DockStyle.Fill;
+            _lblCount.Margin = Padding.Empty;
+            _lblCount.AutoSize = false;
+            _lblCount.TextAlign = ContentAlignment.MiddleLeft;
+            _lblCount.ForeColor = AppTheme.TextMuted;
+            _lblCount.Font = new Font("Segoe UI", 9F);
 
-            Controls.Add(pnlGridContainer);
-            Controls.Add(pnlToolbar);
-            Controls.Add(pnlKpi);
-            Controls.Add(pnlHeader);
+            contentTable.Controls.Add(toolbar, 0, 0);
+            contentTable.Controls.Add(_grid, 0, 1);
+            contentTable.Controls.Add(_lblCount, 0, 2);
+            contentCard.Controls.Add(contentTable);
+
+            page.Controls.Add(header, 0, 0);
+            page.Controls.Add(kpiCard, 0, 1);
+            page.Controls.Add(contentCard, 0, 2);
+            Controls.Add(page);
         }
 
-        private Panel CreateKpiCard(string title, Label lblValue, string defaultValue, Color accent)
+        private Control CreateKpiItem(string title, Label lblValue, string defaultValue, Color accent)
         {
-            var card = new Panel
+            var pnl = new Panel
             {
                 Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                Margin = new Padding(S(6)),
-                Padding = new Padding(S(14), S(10), S(14), S(10))
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(S(6), S(2), S(6), S(2)),
+                Padding = new Padding(S(12), S(4), S(4), S(4))
             };
-            card.Paint += (s, e) =>
+            pnl.Paint += (s, e) =>
             {
-                using var path = GetRoundedRect(new Rectangle(0, 0, card.Width - 1, card.Height - 1), S(8));
-                using var pen = new Pen(Color.FromArgb(229, 231, 235), 1);
-                e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                e.Graphics.DrawPath(pen, path);
-
-                using var accentBrush = new SolidBrush(accent);
-                e.Graphics.FillRectangle(accentBrush, 0, 0, S(5), card.Height);
+                using var b = new SolidBrush(accent);
+                e.Graphics.FillRectangle(b, 0, S(4), S(4), pnl.Height - S(8));
             };
 
             var lblT = new Label
             {
                 Text = title,
-                Font = new Font("Segoe UI", 7.5F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(107, 114, 128),
+                Font = new Font("Segoe UI Semibold", 8F),
+                ForeColor = AppTheme.TextMuted,
                 Dock = DockStyle.Top,
-                Height = S(18)
+                Height = S(20),
+                TextAlign = ContentAlignment.BottomLeft
             };
 
             lblValue.Text = defaultValue;
@@ -279,54 +331,20 @@ namespace GUI.Forms.HumanResource
             lblValue.Dock = DockStyle.Fill;
             lblValue.TextAlign = ContentAlignment.MiddleLeft;
 
-            card.Controls.Add(lblValue);
-            card.Controls.Add(lblT);
-            return card;
-        }
-
-        private void ConfigureButton(HopeRoundButton btn, string text, Color color, int width, int height)
-        {
-            btn.Text = text;
-            btn.Size = new Size(width, height);
-            btn.TextColor = Color.White;
-            btn.PrimaryColor = color;
-            btn.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btn.Cursor = Cursors.Hand;
-            btn.Margin = new Padding(S(3), 0, S(3), 0);
+            pnl.Controls.Add(lblValue);
+            pnl.Controls.Add(lblT);
+            return pnl;
         }
 
         private void BuildGrid()
         {
-            _grid.Dock = DockStyle.Fill;
-            _grid.AutoGenerateColumns = false;
-            _grid.AllowUserToAddRows = false;
-            _grid.AllowUserToDeleteRows = false;
-            _grid.ReadOnly = true;
-            _grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _grid.MultiSelect = false;
-            _grid.RowHeadersVisible = false;
-            _grid.BackgroundColor = Color.White;
-            _grid.BorderStyle = BorderStyle.None;
-            _grid.RowTemplate.Height = S(40);
-            _grid.ColumnHeadersHeight = S(42);
-            _grid.EnableHeadersVisualStyles = false;
-
-            _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(249, 250, 251);
-            _grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(55, 65, 81);
-            _grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
-            _grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
-            _grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-
-            _grid.DefaultCellStyle.Font = new Font("Segoe UI", 9F);
-            _grid.DefaultCellStyle.ForeColor = Color.FromArgb(31, 41, 55);
-            _grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(239, 246, 255);
-            _grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(17, 24, 39);
+            UiKit.StyleGrid(_grid, this, rowHeight: 44);
 
             _grid.Columns.AddRange(new DataGridViewColumn[]
             {
                 new DataGridViewTextBoxColumn { Name = "Id", HeaderText = "#", Width = S(50), Visible = false },
                 new DataGridViewTextBoxColumn { Name = "Period", HeaderText = "Kỳ lương", Width = S(130) },
-                new DataGridViewTextBoxColumn { Name = "TotalEmployees", HeaderText = "Số nhân viên", Width = S(110) },
+                new DataGridViewTextBoxColumn { Name = "TotalEmployees", HeaderText = "Số nhân viên", Width = S(115) },
                 new DataGridViewTextBoxColumn { Name = "TotalGrossSalary", HeaderText = "Tổng lương gộp", Width = S(140) },
                 new DataGridViewTextBoxColumn { Name = "TotalDeductions", HeaderText = "Tổng giảm trừ", Width = S(130) },
                 new DataGridViewTextBoxColumn { Name = "TotalNetSalary", HeaderText = "Thực lĩnh", Width = S(150) },
@@ -470,6 +488,7 @@ namespace GUI.Forms.HumanResource
                 _grid.Rows[rowIndex].Tag = item;
             }
 
+            _lblCount.Text = $"Hiển thị {filtered.Count} kỳ lương";
             UpdateButtonStates();
         }
 

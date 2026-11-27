@@ -64,39 +64,41 @@
             // 
             lblPrice.AutoSize = true;
             lblPrice.Dock = DockStyle.Fill;
-            lblPrice.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+            lblPrice.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
             lblPrice.ForeColor = Color.FromArgb(0, 112, 243);
             lblPrice.Location = new Point(8, 0);
             lblPrice.Name = "lblPrice";
             lblPrice.Size = new Size(120, 32);
             lblPrice.TabIndex = 1;
-            lblPrice.Text = "\t390.000đ";
+            lblPrice.Text = "390.000đ";
             lblPrice.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // lblStock
             // 
             lblStock.AutoSize = true;
             lblStock.Dock = DockStyle.Right;
-            lblStock.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            lblStock.Font = new Font("Segoe UI", 8.5F, FontStyle.Bold);
             lblStock.ForeColor = Color.FromArgb(160, 164, 174);
             lblStock.Location = new Point(130, 0);
             lblStock.Name = "lblStock";
             lblStock.Size = new Size(76, 25);
             lblStock.TabIndex = 0;
-            lblStock.Text = "\tKho: 50";
+            lblStock.Text = "Kho: 50";
             lblStock.TextAlign = ContentAlignment.MiddleRight;
             // 
             // lblName
             // 
+            lblName.AutoEllipsis = true;
             lblName.Dock = DockStyle.Fill;
-            lblName.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblName.Font = new Font("Segoe UI Semibold", 9.5F, FontStyle.Bold);
             lblName.ForeColor = Color.FromArgb(15, 15, 60);
             lblName.Location = new Point(8, 178);
             lblName.Name = "lblName";
-            lblName.Padding = new Padding(4, 8, 4, 0);
+            lblName.Padding = new Padding(4, 4, 4, 0);
             lblName.Size = new Size(214, 68);
             lblName.TabIndex = 2;
-            lblName.Text = "\tChuột Logitech G102";
+            lblName.Text = "Chuột Logitech G102";
+            lblName.UseMnemonic = false;
             lblName.Click += lblName_Click_1;
             // 
             // ucProductCard

@@ -306,9 +306,11 @@ namespace GUI.Forms.Sales
 
             var cards = pnlGrid.Controls.OfType<ucProductCard>().ToList();
 
-            int cols = 3;
+            // Tính số cột linh hoạt theo bề rộng thực tế của panel (tối thiểu 2 cột, tối đa 5 cột)
+            int targetCardWidth = 230;
+            int cols = Math.Max(2, Math.Min(5, (available + CardGap) / (targetCardWidth + CardGap)));
             int cardWidth = (available - (cols - 1) * CardGap) / cols;
-            int cardHeight = (int)(cardWidth * 1.26);
+            int cardHeight = Math.Max(220, (int)(cardWidth * 1.18));
 
             pnlGrid.SuspendLayout();
 

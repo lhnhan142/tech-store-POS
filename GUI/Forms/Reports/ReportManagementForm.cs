@@ -63,8 +63,11 @@ namespace GUI.Forms.Reports
             _scopeFactory = scopeFactory;
 
             Text = "Trung tâm Báo cáo & Xuất Dữ liệu";
-            Font = new Font("Segoe UI", 9.5F);
-            BackColor = Color.FromArgb(243, 244, 246);
+            Font = new Font("Segoe UI", 10F);
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(this.S(1200), this.S(720));
+            MinimumSize = new Size(this.S(1000), this.S(600));
+            BackColor = AppTheme.Background;
 
             BuildUi();
             Load += async (_, _) =>
@@ -79,76 +82,121 @@ namespace GUI.Forms.Reports
 
         private void BuildUi()
         {
-            // 1. Header
-            var pnlHeader = new Panel
+            var page = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(65),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(12), S(20), S(12))
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                Padding = new Padding(S(24), S(16), S(24), S(22)),
+                BackColor = AppTheme.Background
             };
-            pnlHeader.Paint += (s, e) =>
+            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(78)));   // Header
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(92)));   // Filter Card
+            page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));      // Preview Card
+
+            // 1. Header (Kho style)
+            var header = new TableLayoutPanel
             {
-                using var pen = new Pen(Color.FromArgb(229, 231, 235), 1);
-                e.Graphics.DrawLine(pen, 0, pnlHeader.Height - 1, pnlHeader.Width, pnlHeader.Height - 1);
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
+            };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(280)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            var titles = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
+            };
+            titles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(46)));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(26)));
+            titles.Controls.Add(UiKit.MakeLabel("Trung tâm báo cáo & xuất file", new Font("Segoe UI Semibold", 17F),
+                AppTheme.TextDark, ContentAlignment.BottomLeft), 0, 0);
+            titles.Controls.Add(UiKit.MakeLabel("Kết xuất dữ liệu chuẩn hóa sang định dạng Excel (.xlsx) và PDF (.pdf)",
+                new Font("Segoe UI", 9.5F), AppTheme.TextMuted, ContentAlignment.TopLeft), 0, 1);
+
+            var topActions = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(24), 0, S(4))
+            };
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            topActions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            UiKit.ConfigButton(_btnExportExcel, "Xuất Excel", ReaLTaiizor.Util.HopeButtonType.Success,
+                async (_, _) => await ExportExcelAsync(), this);
+            UiKit.ConfigButton(_btnExportPdf, "Xuất PDF", ReaLTaiizor.Util.HopeButtonType.Danger,
+                async (_, _) => await ExportPdfAsync(), this);
+
+            topActions.Controls.Add(_btnExportExcel, 0, 0);
+            topActions.Controls.Add(_btnExportPdf, 1, 0);
+
+            header.Controls.Add(titles, 0, 0);
+            header.Controls.Add(topActions, 1, 0);
+
+            // 2. Filter & Selection Card (Kho RoundedPanel)
+            var pnlFilterCard = new RoundedPanel
+            {
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(S(16), S(8), S(16), S(8)),
+                Margin = new Padding(0, 0, 0, S(14))
             };
 
-            var lblTitle = new Label
+            var filterTable = new TableLayoutPanel
             {
-                Text = "TRUNG TÂM BÁO CÁO & XUẤT DỮ LIỆU CHUẨN HOÁ",
-                Font = new Font("Segoe UI", 13.5F, FontStyle.Bold),
-                ForeColor = AppTheme.Primary,
-                AutoSize = true,
-                UseMnemonic = false,
-                Location = new Point(S(20), S(10))
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
+            filterTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(310))); // Report Type
+            filterTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));     // Dynamic Filter
+            filterTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(130))); // Preview Button
+            filterTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            var lblSub = new Label
+            var pnlType = new Panel
             {
-                Text = "Kết xuất dữ liệu định dạng Excel (.xlsx ClosedXML) và PDF (.pdf PdfSharpCore) có tiêu đề, chữ ký và thống kê",
-                Font = new Font("Segoe UI", 9F, FontStyle.Regular),
-                ForeColor = Color.FromArgb(107, 114, 128),
-                AutoSize = true,
-                UseMnemonic = false,
-                Location = new Point(S(20), S(38))
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
-
-            pnlHeader.Controls.AddRange(new Control[] { lblTitle, lblSub });
-
-            // 2. Filter & Selection Card
-            var pnlFilterCard = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = S(110),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(14), S(20), S(14))
-            };
-            pnlFilterCard.Paint += (s, e) =>
-            {
-                using var pen = new Pen(Color.FromArgb(229, 231, 235), 1);
-                e.Graphics.DrawLine(pen, 0, pnlFilterCard.Height - 1, pnlFilterCard.Width, pnlFilterCard.Height - 1);
-            };
-
             var lblReportType = new Label
             {
                 Text = "Chọn mẫu báo cáo:",
-                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(55, 65, 81),
-                AutoSize = true,
-                UseMnemonic = false,
-                Location = new Point(S(20), S(14))
+                Font = new Font("Segoe UI Semibold", 9F),
+                ForeColor = AppTheme.TextMuted,
+                Dock = DockStyle.Top,
+                Height = S(22),
+                TextAlign = ContentAlignment.BottomLeft
             };
-
             _cboReportType.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboReportType.Font = new Font("Segoe UI", 10F);
-            _cboReportType.Size = new Size(S(280), S(34));
-            _cboReportType.Location = new Point(S(20), S(38));
+            _cboReportType.Font = new Font("Segoe UI", 9.5F);
+            _cboReportType.Dock = DockStyle.Bottom;
+            _cboReportType.Height = S(32);
+            _cboReportType.Items.Clear();
             _cboReportType.Items.AddRange(new object[]
             {
                 "1. Báo cáo Danh sách Nhân sự & Mức lương",
                 "2. Báo cáo Chấm công & Tăng ca Chi tiết",
                 "3. Báo cáo Bảng lương & Chi phí Lương",
-                "4. Báo cáo Tổng hợp Kinh doanh, Doanh thu & Tồn kho"
+                "4. Báo cáo Tổng hợp Doanh thu & Tồn kho"
             });
             _cboReportType.SelectedIndex = 0;
             _cboReportType.SelectedIndexChanged += async (_, _) =>
@@ -156,82 +204,85 @@ namespace GUI.Forms.Reports
                 UpdateDynamicFilterVisibility();
                 await LoadPreviewDataAsync();
             };
+            pnlType.Controls.Add(_cboReportType);
+            pnlType.Controls.Add(lblReportType);
 
-            // Dynamic filter panel
-            _pnlDynamicFilters.Location = new Point(S(315), S(12));
-            _pnlDynamicFilters.Size = new Size(S(360), S(80));
-            _pnlDynamicFilters.BackColor = Color.Transparent;
-
+            _pnlDynamicFilters.Dock = DockStyle.Fill;
+            _pnlDynamicFilters.BackColor = AppTheme.Surface;
+            _pnlDynamicFilters.Margin = new Padding(S(12), 0, S(12), 0);
             SetupDynamicFilters();
 
-            // Action Buttons
-            var pnlActions = new FlowLayoutPanel
+            UiKit.ConfigButton(_btnPreview, "Xem trước", ReaLTaiizor.Util.HopeButtonType.Primary,
+                async (_, _) => await LoadPreviewDataAsync(), this);
+            _btnPreview.Margin = new Padding(0, S(18), 0, S(4));
+
+            filterTable.Controls.Add(pnlType, 0, 0);
+            filterTable.Controls.Add(_pnlDynamicFilters, 1, 0);
+            filterTable.Controls.Add(_btnPreview, 2, 0);
+            pnlFilterCard.Controls.Add(filterTable);
+
+            // 3. Preview Container (Kho RoundedPanel)
+            var previewCard = new RoundedPanel
             {
-                Dock = DockStyle.Right,
-                FlowDirection = FlowDirection.LeftToRight,
-                WrapContents = false,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(0, S(28), 0, 0),
-                BackColor = Color.Transparent
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(S(18)),
+                Margin = Padding.Empty
             };
 
-            ConfigureButton(_btnPreview, "Xem trước", Color.FromArgb(79, 70, 229), S(95), S(36));
-            _btnPreview.Margin = new Padding(S(4), 0, 0, 0);
-            _btnPreview.Click += async (_, _) => await LoadPreviewDataAsync();
-
-            ConfigureButton(_btnExportExcel, "Xuất Excel", Color.FromArgb(34, 197, 94), S(105), S(36));
-            _btnExportExcel.Margin = new Padding(S(4), 0, 0, 0);
-            _btnExportExcel.Click += async (_, _) => await ExportExcelAsync();
-
-            ConfigureButton(_btnExportPdf, "Xuất PDF", Color.FromArgb(239, 68, 68), S(95), S(36));
-            _btnExportPdf.Margin = new Padding(S(4), 0, 0, 0);
-            _btnExportPdf.Click += async (_, _) => await ExportPdfAsync();
-
-            pnlActions.Controls.AddRange(new Control[] { _btnPreview, _btnExportExcel, _btnExportPdf });
-
-            pnlFilterCard.Controls.AddRange(new Control[] { pnlActions, lblReportType, _cboReportType, _pnlDynamicFilters });
-
-            // 3. Preview Container & Record Counter
-            var pnlPreviewHeader = new Panel
+            var previewTable = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(40),
-                BackColor = Color.FromArgb(243, 244, 246),
-                Padding = new Padding(S(20), S(10), S(20), S(4))
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
+            previewTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            previewTable.RowStyles.Add(new RowStyle(SizeType.Absolute, S(32)));  // Preview title
+            previewTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));     // Grid
+
+            var pnlPreviewHeader = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            pnlPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+            pnlPreviewHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            pnlPreviewHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
             var lblPreviewTitle = new Label
             {
                 Text = "BẢN XEM TRƯỚC DỮ LIỆU BÁO CÁO",
-                Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(55, 65, 81),
-                Dock = DockStyle.Left,
-                AutoSize = true
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = AppTheme.TextDark,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             _lblRecordCount.Text = "Đang tải...";
             _lblRecordCount.Font = new Font("Segoe UI", 9F, FontStyle.Italic);
-            _lblRecordCount.ForeColor = Color.FromArgb(107, 114, 128);
-            _lblRecordCount.Dock = DockStyle.Right;
-            _lblRecordCount.AutoSize = true;
+            _lblRecordCount.ForeColor = AppTheme.TextMuted;
+            _lblRecordCount.Dock = DockStyle.Fill;
+            _lblRecordCount.TextAlign = ContentAlignment.MiddleRight;
 
-            pnlPreviewHeader.Controls.AddRange(new Control[] { lblPreviewTitle, _lblRecordCount });
+            pnlPreviewHeader.Controls.Add(lblPreviewTitle, 0, 0);
+            pnlPreviewHeader.Controls.Add(_lblRecordCount, 1, 0);
 
             BuildGrid();
 
-            var pnlGridContainer = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(S(20), 0, S(20), S(20)),
-                BackColor = Color.FromArgb(243, 244, 246)
-            };
-            pnlGridContainer.Controls.Add(_gridPreview);
+            previewTable.Controls.Add(pnlPreviewHeader, 0, 0);
+            previewTable.Controls.Add(_gridPreview, 0, 1);
+            previewCard.Controls.Add(previewTable);
 
-            Controls.Add(pnlGridContainer);
-            Controls.Add(pnlPreviewHeader);
-            Controls.Add(pnlFilterCard);
-            Controls.Add(pnlHeader);
+            page.Controls.Add(header, 0, 0);
+            page.Controls.Add(pnlFilterCard, 0, 1);
+            page.Controls.Add(previewCard, 0, 2);
+            Controls.Add(page);
         }
 
         private void SetupDynamicFilters()
@@ -332,29 +383,14 @@ namespace GUI.Forms.Reports
             btn.Size = new Size(width, height);
             btn.TextColor = Color.White;
             btn.PrimaryColor = color;
-            btn.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btn.Font = new Font("Segoe UI Semibold", 9F);
             btn.Cursor = Cursors.Hand;
             btn.Margin = new Padding(S(6), 0, 0, 0);
         }
 
         private void BuildGrid()
         {
-            _gridPreview.Dock = DockStyle.Fill;
-            _gridPreview.AutoGenerateColumns = false;
-            _gridPreview.AllowUserToAddRows = false;
-            _gridPreview.AllowUserToDeleteRows = false;
-            _gridPreview.ReadOnly = true;
-            _gridPreview.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _gridPreview.RowHeadersVisible = false;
-            _gridPreview.BackgroundColor = Color.White;
-            _gridPreview.BorderStyle = BorderStyle.None;
-            _gridPreview.RowTemplate.Height = S(36);
-            _gridPreview.ColumnHeadersHeight = S(40);
-            _gridPreview.EnableHeadersVisualStyles = false;
-
-            _gridPreview.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(249, 250, 251);
-            _gridPreview.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(55, 65, 81);
-            _gridPreview.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            UiKit.StyleGrid(_gridPreview, this, 40);
         }
 
         private async Task LoadPayrollsListAsync()

@@ -41,12 +41,12 @@ namespace GUI.Forms.HumanResource
         {
             _scopeFactory = scopeFactory;
 
-            Text = "Quản lý nhân viên - Tech Store POS";
+            Text = "Quản lý Hồ sơ Nhân viên";
             Font = new Font("Segoe UI", 10F);
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(S(1150), S(680));
-            MinimumSize = new Size(S(950), S(550));
-            BackColor = Color.FromArgb(243, 244, 246);
+            ClientSize = new Size(this.S(1200), this.S(720));
+            MinimumSize = new Size(this.S(1000), this.S(600));
+            BackColor = AppTheme.Background;
 
             BuildUi();
             Load += async (_, _) => await LoadDataAsync();
@@ -56,101 +56,145 @@ namespace GUI.Forms.HumanResource
 
         private void BuildUi()
         {
-            // 1. Header Panel
-            var pnlHeader = new Panel
+            var page = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(65),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), 0, S(20), 0)
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                Padding = new Padding(S(24), S(16), S(24), S(22)),
+                BackColor = AppTheme.Background
+            };
+            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(78)));
+            page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            // 1. Header (Kho style)
+            var header = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
+            };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(430)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            var titles = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
+            };
+            titles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(46)));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(26)));
+            titles.Controls.Add(UiKit.MakeLabel("Quản lý hồ sơ nhân viên", new Font("Segoe UI Semibold", 17F),
+                AppTheme.TextDark, ContentAlignment.BottomLeft), 0, 0);
+            titles.Controls.Add(UiKit.MakeLabel("Thêm mới, cập nhật hồ sơ nhân sự, chức vụ và trạng thái công tác",
+                new Font("Segoe UI", 9.5F), AppTheme.TextMuted, ContentAlignment.TopLeft), 0, 1);
+
+            var topActions = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(24), 0, S(4))
+            };
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
+            topActions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            UiKit.ConfigButton(_btnAdd, "+ Thêm nhân viên", ReaLTaiizor.Util.HopeButtonType.Primary,
+                async (_, _) => await AddEmployeeAsync(), this);
+            UiKit.ConfigButton(_btnExportExcel, "Xuất Excel", ReaLTaiizor.Util.HopeButtonType.Success,
+                (_, _) => ExportExcel(), this);
+            UiKit.ConfigButton(_btnExportPdf, "Xuất PDF", ReaLTaiizor.Util.HopeButtonType.Danger,
+                (_, _) => ExportPdf(), this);
+
+            topActions.Controls.Add(_btnAdd, 0, 0);
+            topActions.Controls.Add(_btnExportExcel, 1, 0);
+            topActions.Controls.Add(_btnExportPdf, 2, 0);
+
+            header.Controls.Add(titles, 0, 0);
+            header.Controls.Add(topActions, 1, 0);
+
+            // 2. Main Card (Kho RoundedPanel)
+            var card = new RoundedPanel
+            {
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(S(18)),
+                Margin = Padding.Empty
             };
 
-            var lblTitle = new Label
+            var body = new TableLayoutPanel
             {
-                Text = "QUẢN LÝ HỒ SƠ NHÂN VIÊN",
-                Font = new Font("Segoe UI", 13F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(15, 15, 60),
-                Dock = DockStyle.Left,
-                TextAlign = ContentAlignment.MiddleLeft,
-                AutoSize = true,
-                UseMnemonic = false
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
             };
+            body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, S(52)));  // Filter
+            body.RowStyles.Add(new RowStyle(SizeType.Percent, 100));     // Grid
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, S(46)));  // Bottom actions
 
-            var pnlHeaderRight = new FlowLayoutPanel
+            // Filters
+            var pnlFilter = new FlowLayoutPanel
             {
-                Dock = DockStyle.Right,
-                FlowDirection = FlowDirection.RightToLeft,
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
                 WrapContents = false,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(0, S(14), 0, 0)
-            };
-
-            _btnExportPdf.Text = "Xuất PDF";
-            _btnExportPdf.Size = new Size(S(95), S(34));
-            _btnExportPdf.Margin = new Padding(S(6), 0, 0, 0);
-            _btnExportPdf.PrimaryColor = Color.FromArgb(220, 38, 38);
-            _btnExportPdf.TextColor = Color.White;
-            _btnExportPdf.Click += (_, _) => ExportPdf();
-
-            _btnExportExcel.Text = "Xuất Excel";
-            _btnExportExcel.Size = new Size(S(100), S(34));
-            _btnExportExcel.Margin = new Padding(S(6), 0, 0, 0);
-            _btnExportExcel.PrimaryColor = Color.FromArgb(16, 124, 65);
-            _btnExportExcel.TextColor = Color.White;
-            _btnExportExcel.Click += (_, _) => ExportExcel();
-
-            _btnAdd.Text = "+ Thêm nhân viên";
-            _btnAdd.Size = new Size(S(135), S(34));
-            _btnAdd.Margin = new Padding(S(6), 0, 0, 0);
-            _btnAdd.PrimaryColor = Color.FromArgb(0, 112, 243);
-            _btnAdd.TextColor = Color.White;
-            _btnAdd.Click += async (_, _) => await AddEmployeeAsync();
-
-            pnlHeaderRight.Controls.Add(_btnExportPdf);
-            pnlHeaderRight.Controls.Add(_btnExportExcel);
-            pnlHeaderRight.Controls.Add(_btnAdd);
-
-            pnlHeader.Controls.AddRange(new Control[] { pnlHeaderRight, lblTitle });
-
-            // 2. Filter Bar
-            var pnlFilter = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = S(55),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(8), S(20), S(8))
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(0, 0, 0, S(8)),
+                Padding = new Padding(0, S(2), 0, 0)
             };
 
             _txtSearch.PlaceholderText = "Tìm theo mã NV, họ tên, SĐT...";
-            _txtSearch.Size = new Size(S(230), S(30));
-            _txtSearch.Location = new Point(S(20), S(12));
+            _txtSearch.Size = new Size(S(240), S(32));
+            _txtSearch.Font = new Font("Segoe UI", 9.5F);
+            _txtSearch.Margin = new Padding(0, S(4), S(8), 0);
             _txtSearch.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) await LoadDataAsync(); };
 
             _cboPosition.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboPosition.Size = new Size(S(160), S(30));
-            _cboPosition.Location = new Point(S(260), S(12));
+            _cboPosition.Font = new Font("Segoe UI", 9.5F);
+            _cboPosition.Size = new Size(S(160), S(32));
+            _cboPosition.Margin = new Padding(0, S(4), S(8), 0);
+            _cboPosition.Items.Clear();
             _cboPosition.Items.Add("Tất cả chức vụ");
             _cboPosition.SelectedIndex = 0;
             _cboPosition.SelectedIndexChanged += async (_, _) => await LoadDataAsync();
 
             _cboStatus.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboStatus.Size = new Size(S(150), S(30));
-            _cboStatus.Location = new Point(S(430), S(12));
+            _cboStatus.Font = new Font("Segoe UI", 9.5F);
+            _cboStatus.Size = new Size(S(150), S(32));
+            _cboStatus.Margin = new Padding(0, S(4), S(8), 0);
+            _cboStatus.Items.Clear();
             _cboStatus.Items.AddRange(new object[] { "Tất cả trạng thái", "Đang làm việc", "Tạm nghỉ", "Đã thôi việc" });
             _cboStatus.SelectedIndex = 0;
             _cboStatus.SelectedIndexChanged += async (_, _) => await LoadDataAsync();
 
-            _btnSearch.Text = "Tìm";
-            _btnSearch.Size = new Size(S(70), S(32));
-            _btnSearch.Location = new Point(S(590), S(11));
+            _btnSearch.Text = "Tìm kiếm";
+            _btnSearch.Size = new Size(S(90), S(34));
+            _btnSearch.Font = new Font("Segoe UI Semibold", 9F);
+            _btnSearch.Margin = new Padding(0, S(3), S(6), 0);
             _btnSearch.PrimaryColor = Color.FromArgb(75, 85, 99);
             _btnSearch.TextColor = Color.White;
             _btnSearch.Click += async (_, _) => await LoadDataAsync();
 
             _btnReload.Text = "Làm mới";
-            _btnReload.Size = new Size(S(85), S(32));
-            _btnReload.Location = new Point(S(670), S(11));
+            _btnReload.Size = new Size(S(90), S(34));
+            _btnReload.Font = new Font("Segoe UI Semibold", 9F);
+            _btnReload.Margin = new Padding(0, S(3), S(6), 0);
             _btnReload.PrimaryColor = Color.FromArgb(229, 231, 235);
             _btnReload.TextColor = Color.FromArgb(55, 65, 81);
             _btnReload.Click += async (_, _) =>
@@ -161,76 +205,64 @@ namespace GUI.Forms.HumanResource
                 await LoadDataAsync();
             };
 
-            pnlFilter.Controls.Add(_txtSearch);
-            pnlFilter.Controls.Add(_cboPosition);
-            pnlFilter.Controls.Add(_cboStatus);
-            pnlFilter.Controls.Add(_btnSearch);
-            pnlFilter.Controls.Add(_btnReload);
+            pnlFilter.Controls.AddRange(new Control[] { _txtSearch, _cboPosition, _cboStatus, _btnSearch, _btnReload });
 
-            // 3. Bottom Action Bar
-            var pnlBottom = new Panel
-            {
-                Dock = DockStyle.Bottom,
-                Height = S(50),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), 0, S(20), 0)
-            };
-
-            _lblSummary.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular);
-            _lblSummary.ForeColor = Color.FromArgb(100, 110, 130);
-            _lblSummary.Dock = DockStyle.Left;
-            _lblSummary.TextAlign = ContentAlignment.MiddleLeft;
-            _lblSummary.AutoSize = true;
-
-            var pnlBottomRight = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Right,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(0, S(8), 0, 0)
-            };
-
-            _btnToggleStatus.Text = "Đổi trạng thái";
-            _btnToggleStatus.Size = new Size(S(115), S(32));
-            _btnToggleStatus.Margin = new Padding(S(6), 0, 0, 0);
-            _btnToggleStatus.PrimaryColor = Color.FromArgb(245, 158, 11);
-            _btnToggleStatus.TextColor = Color.White;
-            _btnToggleStatus.Click += async (_, _) => await ToggleStatusAsync();
-
-            _btnEdit.Text = "Sửa hồ sơ";
-            _btnEdit.Size = new Size(S(100), S(32));
-            _btnEdit.Margin = new Padding(S(6), 0, 0, 0);
-            _btnEdit.PrimaryColor = Color.FromArgb(0, 112, 243);
-            _btnEdit.TextColor = Color.White;
-            _btnEdit.Click += async (_, _) => await EditEmployeeAsync();
-
-            pnlBottomRight.Controls.Add(_btnToggleStatus);
-            pnlBottomRight.Controls.Add(_btnEdit);
-
-            _lblSummary.UseMnemonic = false;
-            pnlBottom.Controls.AddRange(new Control[] { pnlBottomRight, _lblSummary });
-
-            // 4. DataGridView
-            var pnlGrid = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(S(20), S(15), S(20), S(15)),
-                BackColor = Color.FromArgb(243, 244, 246)
-            };
-
-            UiKit.StyleGrid(_grid, this, 40);
+            // Grid
+            UiKit.StyleGrid(_grid, this, 42);
             _grid.AllowUserToResizeColumns = true;
             _grid.DoubleClick += async (_, _) => await EditEmployeeAsync();
-
             ConfigureGridColumns();
-            pnlGrid.Controls.Add(_grid);
 
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlBottom);
-            Controls.Add(pnlFilter);
-            Controls.Add(pnlHeader);
+            // Bottom bar
+            var bottomTable = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(0, S(6), 0, 0)
+            };
+            bottomTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            bottomTable.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(280)));
+            bottomTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            _lblSummary.Font = new Font("Segoe UI", 9F);
+            _lblSummary.ForeColor = AppTheme.TextMuted;
+            _lblSummary.Dock = DockStyle.Fill;
+            _lblSummary.TextAlign = ContentAlignment.MiddleLeft;
+            _lblSummary.UseMnemonic = false;
+
+            var bottomActions = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            bottomActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+            bottomActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+            bottomActions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            UiKit.ConfigButton(_btnToggleStatus, "Đổi trạng thái", ReaLTaiizor.Util.HopeButtonType.Warning,
+                async (_, _) => await ToggleStatusAsync(), this);
+            UiKit.ConfigButton(_btnEdit, "Sửa hồ sơ", ReaLTaiizor.Util.HopeButtonType.Primary,
+                async (_, _) => await EditEmployeeAsync(), this);
+
+            bottomActions.Controls.Add(_btnToggleStatus, 0, 0);
+            bottomActions.Controls.Add(_btnEdit, 1, 0);
+
+            bottomTable.Controls.Add(_lblSummary, 0, 0);
+            bottomTable.Controls.Add(bottomActions, 1, 0);
+
+            body.Controls.Add(pnlFilter, 0, 0);
+            body.Controls.Add(_grid, 0, 1);
+            body.Controls.Add(bottomTable, 0, 2);
+            card.Controls.Add(body);
+
+            page.Controls.Add(header, 0, 0);
+            page.Controls.Add(card, 0, 1);
+            Controls.Add(page);
         }
 
         private void ConfigureGridColumns()

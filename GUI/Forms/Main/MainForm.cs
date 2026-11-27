@@ -19,6 +19,7 @@ namespace GUI.Forms.Main
         private readonly IServiceProvider? _sp;
         private readonly List<Page> _pages = new();
         private readonly Dictionary<Page, Button> _navButtons = new();
+        private readonly Dictionary<string, (Button Header, Panel Panel)> _groupPanels = new();
         private Page? _current;
         public bool LoggedOut { get; private set; }
 
@@ -64,12 +65,23 @@ namespace GUI.Forms.Main
 
             BuildMenu();
             BuildSidebar();
-            Load += (_, _) => NavigateTo(_pages[0]); // mặc định mở trang đầu tiên
+            Load += (_, _) =>
+            {
+                UpdateUserHeader();
+                NavigateTo(_pages[0]); // mặc định mở trang đầu tiên
+            };
 
             // Huy hiệu cảnh báo: cập nhật lúc mở app và mỗi khi tồn kho thay đổi (nhập/xuất/kiểm kê...)
             Load += async (_, _) => await RefreshAlertBadgeAsync();
             StockEvents.Changed += OnStockChanged;
             FormClosed += (_, _) => StockEvents.Changed -= OnStockChanged;
+        }
+
+        private void UpdateUserHeader()
+        {
+            string name = AppSession.CurrentFullName ?? "Quản trị viên";
+            string role = AppSession.CurrentRole ?? "Admin";
+            lblUserInfo.Text = $"👤 {name}  •  {role}";
         }
 
         // ------------------------------------------------ Dựng phần động
@@ -88,33 +100,99 @@ namespace GUI.Forms.Main
             }
         }
 
-        // Nút điều hướng bên trái, sinh từ _pages và thêm vào pnlNav
+        private static string GetGroupIcon(string group) => group switch
+        {
+            "Bán hàng" => "🛒 Bán hàng",
+            "Kho"      => "📦 Quản lý kho",
+            "Nhân sự"  => "👥 Nhân sự & Lương",
+            "Báo cáo"  => "📊 Báo cáo & Thống kê",
+            _          => $"📁 {group}"
+        };
+
+        // Nút điều hướng bên trái dạng Accordion (thu gọn / mở rộng)
         private void BuildSidebar()
         {
-            // Dock.Top: Add SAU nằm TRÊN => duyệt ngược để hiển thị đúng thứ tự
-            foreach (var p in Enumerable.Reverse(_pages))
+            pnlNav.SuspendLayout();
+            pnlNav.AutoScroll = false;
+            pnlNav.HorizontalScroll.Maximum = 0;
+            pnlNav.HorizontalScroll.Enabled = false;
+            pnlNav.HorizontalScroll.Visible = false;
+            pnlNav.AutoScroll = true;
+            pnlNav.Controls.Clear();
+            _navButtons.Clear();
+            _groupPanels.Clear();
+
+            // Duyệt ngược các nhóm để khi Dock = Top thứ tự hiển thị từ trên xuống dưới
+            foreach (var group in _pages.GroupBy(p => p.Group).Reverse())
             {
-                var btn = new Button
+                string groupKey = group.Key;
+                var childPanel = new Panel
                 {
-                    Text = p.Text,
-                    UseMnemonic = false,
                     Dock = DockStyle.Top,
-                    Height = 46,
+                    AutoSize = true,
+                    AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                    BackColor = SidebarBg
+                };
+
+                // Thêm các nút con vào panel con (duyệt ngược để Dock Top theo đúng thứ tự)
+                foreach (var p in group.Reverse())
+                {
+                    var btn = new Button
+                    {
+                        Text = $"•  {p.Text}",
+                        UseMnemonic = false,
+                        AutoEllipsis = true,
+                        Dock = DockStyle.Top,
+                        Height = 38,
+                        FlatStyle = FlatStyle.Flat,
+                        TextAlign = ContentAlignment.MiddleLeft,
+                        Padding = new Padding(22, 0, 0, 0),
+                        Font = new Font("Segoe UI", 9.5F),
+                        ForeColor = Color.FromArgb(215, 220, 235),
+                        BackColor = SidebarBg,
+                        Cursor = Cursors.Hand
+                    };
+                    btn.FlatAppearance.BorderSize = 0;
+                    btn.FlatAppearance.MouseOverBackColor = SidebarHover;
+                    btn.Click += (_, _) => NavigateTo(p);
+
+                    _navButtons[p] = btn;
+                    childPanel.Controls.Add(btn);
+                }
+
+                // Nút tiêu đề nhóm (Accordion Header)
+                var headerBtn = new Button
+                {
+                    Text = $"{GetGroupIcon(groupKey)}   ▼",
+                    UseMnemonic = false,
+                    AutoEllipsis = true,
+                    Dock = DockStyle.Top,
+                    Height = 42,
                     FlatStyle = FlatStyle.Flat,
                     TextAlign = ContentAlignment.MiddleLeft,
-                    Padding = new Padding(20, 0, 0, 0),
-                    Font = new Font("Segoe UI", 10.5F),
-                    ForeColor = Color.White,
-                    BackColor = SidebarBg,
+                    Padding = new Padding(12, 0, 10, 0),
+                    Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold),
+                    ForeColor = Color.FromArgb(170, 195, 245),
+                    BackColor = Color.FromArgb(22, 22, 75),
                     Cursor = Cursors.Hand
                 };
-                btn.FlatAppearance.BorderSize = 0;
-                btn.FlatAppearance.MouseOverBackColor = SidebarHover;
-                btn.Click += (_, _) => NavigateTo(p);
+                headerBtn.FlatAppearance.BorderSize = 0;
+                headerBtn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 100);
 
-                _navButtons[p] = btn;
-                pnlNav.Controls.Add(btn);
+                headerBtn.Click += (_, _) =>
+                {
+                    childPanel.Visible = !childPanel.Visible;
+                    headerBtn.Text = $"{GetGroupIcon(groupKey)}   {(childPanel.Visible ? "▼" : "▶")}";
+                };
+
+                _groupPanels[groupKey] = (headerBtn, childPanel);
+
+                // Thêm panel con trước, header sau (header nằm trên panel con)
+                pnlNav.Controls.Add(childPanel);
+                pnlNav.Controls.Add(headerBtn);
             }
+
+            pnlNav.ResumeLayout(true);
         }
 
         // ------------------------------------------------- Điều hướng
@@ -160,8 +238,20 @@ namespace GUI.Forms.Main
 
         private void HighlightNav(Page active)
         {
+            // Tự động mở nhóm chứa trang này nếu đang đóng
+            if (_groupPanels.TryGetValue(active.Group, out var grp) && !grp.Panel.Visible)
+            {
+                grp.Panel.Visible = true;
+                grp.Header.Text = $"{GetGroupIcon(active.Group)}   ▼";
+            }
+
             foreach (var (page, btn) in _navButtons)
-                btn.BackColor = page == active ? Primary : SidebarBg;
+            {
+                bool isCurrent = page == active;
+                btn.BackColor = isCurrent ? Primary : SidebarBg;
+                btn.ForeColor = isCurrent ? Color.White : Color.FromArgb(215, 220, 235);
+                btn.Font = isCurrent ? new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold) : new Font("Segoe UI", 9.75F);
+            }
         }
 
         // Biến một Form có sẵn thành "trang" nhúng được vào panel

@@ -137,7 +137,7 @@
             lblTax.Name = "lblTax";
             lblTax.Size = new Size(168, 41);
             lblTax.TabIndex = 14;
-            lblTax.Text = "\t0đ";
+            lblTax.Text = "0đ";
             lblTax.TextAlign = ContentAlignment.MiddleRight;
             // 
             // lblDiscount
@@ -149,7 +149,7 @@
             lblDiscount.Name = "lblDiscount";
             lblDiscount.Size = new Size(168, 38);
             lblDiscount.TabIndex = 13;
-            lblDiscount.Text = "\t0đ";
+            lblDiscount.Text = "0đ";
             lblDiscount.TextAlign = ContentAlignment.MiddleRight;
             // 
             // lblTaxText
@@ -161,7 +161,7 @@
             lblTaxText.Name = "lblTaxText";
             lblTaxText.Size = new Size(168, 41);
             lblTaxText.TabIndex = 12;
-            lblTaxText.Text = "\tThuế VAT";
+            lblTaxText.Text = "Thuế VAT";
             lblTaxText.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // lblDiscountText
@@ -173,7 +173,7 @@
             lblDiscountText.Name = "lblDiscountText";
             lblDiscountText.Size = new Size(168, 38);
             lblDiscountText.TabIndex = 11;
-            lblDiscountText.Text = "\tGiảm giá";
+            lblDiscountText.Text = "Giảm giá";
             lblDiscountText.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // lblSubtotal
@@ -185,7 +185,7 @@
             lblSubtotal.Name = "lblSubtotal";
             lblSubtotal.Size = new Size(168, 38);
             lblSubtotal.TabIndex = 8;
-            lblSubtotal.Text = "\t0đ";
+            lblSubtotal.Text = "0đ";
             lblSubtotal.TextAlign = ContentAlignment.MiddleRight;
             // 
             // lblSubtotalText
@@ -197,7 +197,7 @@
             lblSubtotalText.Name = "lblSubtotalText";
             lblSubtotalText.Size = new Size(168, 38);
             lblSubtotalText.TabIndex = 0;
-            lblSubtotalText.Text = "\tTạm tính";
+            lblSubtotalText.Text = "Tạm tính";
             lblSubtotalText.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // pnlTotal
@@ -264,7 +264,7 @@
             lblTitle.Padding = new Padding(16, 0, 0, 0);
             lblTitle.Size = new Size(380, 60);
             lblTitle.TabIndex = 0;
-            lblTitle.Text = "\tChi tiết đơn hàng";
+            lblTitle.Text = "Chi tiết đơn hàng";
             lblTitle.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // pnlLeft
