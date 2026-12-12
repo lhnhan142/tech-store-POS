@@ -57,7 +57,7 @@
             // lblBrand
             // 
             lblBrand.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point);
-            lblBrand.ForeColor = Color.FromArgb(0, 112, 243);
+            lblBrand.ForeColor = AppTheme.Primary;
             lblBrand.Location = new Point(0, 36);
             lblBrand.Name = "lblBrand";
             lblBrand.Size = new Size(440, 38);
@@ -68,7 +68,7 @@
             // lblSub
             // 
             lblSub.Font = new Font("Segoe UI", 10F, FontStyle.Regular, GraphicsUnit.Point);
-            lblSub.ForeColor = Color.FromArgb(120, 130, 150);
+            lblSub.ForeColor = AppTheme.TextMuted;
             lblSub.Location = new Point(0, 74);
             lblSub.Name = "lblSub";
             lblSub.Size = new Size(440, 24);
@@ -141,26 +141,26 @@
             // lklblFogotPw
             // 
             lklblFogotPw.BackColor = Color.Transparent;
-            lklblFogotPw.DownColor = Color.FromArgb(0, 90, 200);
+            lklblFogotPw.DownColor = AppTheme.PrimaryHover;
             lklblFogotPw.EnabledCalc = true;
             lklblFogotPw.Font = new Font("Segoe UI", 9.5F);
-            lklblFogotPw.ForeColor = Color.FromArgb(0, 112, 243);
+            lklblFogotPw.ForeColor = AppTheme.Primary;
             lklblFogotPw.Location = new Point(40, 255);
             lklblFogotPw.Name = "lklblFogotPw";
-            lklblFogotPw.OverColor = Color.FromArgb(0, 90, 200);
+            lklblFogotPw.OverColor = AppTheme.PrimaryHover;
             lklblFogotPw.Size = new Size(130, 24);
             lklblFogotPw.TabIndex = 4;
             lklblFogotPw.Text = "Quên mật khẩu?";
             // 
             // btnLogin
             // 
-            btnLogin.BorderColor = Color.FromArgb(0, 112, 243);
+            btnLogin.BorderColor = AppTheme.Primary;
             btnLogin.ButtonType = ReaLTaiizor.Util.HopeButtonType.Primary;
             btnLogin.Cursor = Cursors.Hand;
             btnLogin.Font = new Font("Segoe UI Semibold", 11F, FontStyle.Bold);
             btnLogin.Location = new Point(40, 295);
             btnLogin.Name = "btnLogin";
-            btnLogin.PrimaryColor = Color.FromArgb(0, 112, 243);
+            btnLogin.PrimaryColor = AppTheme.Primary;
             btnLogin.Size = new Size(360, 46);
             btnLogin.TabIndex = 5;
             btnLogin.Text = "ĐĂNG NHẬP";
@@ -169,7 +169,7 @@
             // lblError
             // 
             lblError.Font = new Font("Segoe UI", 9.5F, FontStyle.Regular, GraphicsUnit.Point);
-            lblError.ForeColor = Color.FromArgb(220, 38, 38);
+            lblError.ForeColor = AppTheme.Danger;
             lblError.Location = new Point(40, 355);
             lblError.Name = "lblError";
             lblError.Size = new Size(360, 48);
@@ -180,7 +180,7 @@
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(240, 244, 250);
+            BackColor = AppTheme.Background;
             ClientSize = new Size(880, 580);
             Controls.Add(pnlCard);
             FormBorderStyle = FormBorderStyle.FixedDialog;

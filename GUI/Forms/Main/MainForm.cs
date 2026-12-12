@@ -12,14 +12,21 @@ namespace GUI.Forms.Main
         // Một "trang" trong hệ thống: thuộc nhóm menu nào, tên hiển thị, cách tạo nội dung
         private sealed record Page(string Group, string Text, Func<Control> Create);
 
-        private static readonly Color SidebarBg = Color.FromArgb(15, 15, 60);
-        private static readonly Color SidebarHover = Color.FromArgb(35, 35, 90);
-        private static readonly Color Primary = Color.FromArgb(0, 112, 243);
+        private static readonly Color SidebarBg = AppTheme.SidebarBg;
+        private static readonly Color SidebarHover = AppTheme.SidebarHover;
+        private static readonly Color Primary = AppTheme.Primary;
+        private static readonly Font NavActiveFont = new("Segoe UI Semibold", 9.75F, FontStyle.Bold);
+        private static readonly Font NavFont = new("Segoe UI", 9.75F);
 
         private readonly IServiceProvider? _sp;
         private readonly List<Page> _pages = new();
         private readonly Dictionary<Page, Button> _navButtons = new();
         private readonly Dictionary<string, (Button Header, Panel Panel)> _groupPanels = new();
+        // Giữ lại POSControl giữa các lần điều hướng để không mất giỏ hàng
+        // (cần thiết khi chuyển từ Build PC sang POS).
+        private readonly HashSet<Control> _cachedViews = new();
+        private POSControl? _posView;
+        private Page? _posPage;
         private Page? _current;
         public bool LoggedOut { get; private set; }
 
@@ -41,7 +48,8 @@ namespace GUI.Forms.Main
             // ===== Danh sách màn hình (sửa/thêm ở đây) =====
             _pages.AddRange(new[]
             {
-                new Page("Bán hàng", "Bán hàng (POS)",       () => new POSControl()),
+                new Page("Bán hàng", "Bán hàng (POS)",       GetOrCreatePosView),
+                new Page("Bán hàng", "Tư vấn Build PC",      CreateBuildPcPage),
                 new Page("Bán hàng", "Quản lý đơn hàng",     () => AsChild(_sp!.GetRequiredService<frmDanhSachHoaDon>())),
                 new Page("Bán hàng", "Yêu cầu đổi trả",      () => AsChild(_sp!.GetRequiredService<frmYeuCauDoiTra>())),
                 new Page("Kho",      "Sản phẩm",             () => AsChild(_sp!.GetRequiredService<ProductForm>())),
@@ -62,6 +70,7 @@ namespace GUI.Forms.Main
             });
 
             _alertPage = _pages.First(p => p.Text == AlertPageText);
+            _posPage = _pages.First(p => p.Text == "Bán hàng (POS)");
 
             BuildMenu();
             BuildSidebar();
@@ -75,6 +84,11 @@ namespace GUI.Forms.Main
             Load += async (_, _) => await RefreshAlertBadgeAsync();
             StockEvents.Changed += OnStockChanged;
             FormClosed += (_, _) => StockEvents.Changed -= OnStockChanged;
+            Disposed += (_, _) =>
+            {
+                foreach (var view in _cachedViews) view.Dispose();
+                _cachedViews.Clear();
+            };
         }
 
         private void UpdateUserHeader()
@@ -147,8 +161,8 @@ namespace GUI.Forms.Main
                         FlatStyle = FlatStyle.Flat,
                         TextAlign = ContentAlignment.MiddleLeft,
                         Padding = new Padding(22, 0, 0, 0),
-                        Font = new Font("Segoe UI", 9.5F),
-                        ForeColor = Color.FromArgb(215, 220, 235),
+                        Font = AppTheme.FontSmall,
+                        ForeColor = AppTheme.SidebarText,
                         BackColor = SidebarBg,
                         Cursor = Cursors.Hand
                     };
@@ -171,13 +185,13 @@ namespace GUI.Forms.Main
                     FlatStyle = FlatStyle.Flat,
                     TextAlign = ContentAlignment.MiddleLeft,
                     Padding = new Padding(12, 0, 10, 0),
-                    Font = new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold),
-                    ForeColor = Color.FromArgb(170, 195, 245),
-                    BackColor = Color.FromArgb(22, 22, 75),
+                    Font = NavActiveFont,
+                    ForeColor = AppTheme.SidebarHeaderText,
+                    BackColor = AppTheme.SidebarSubtle,
                     Cursor = Cursors.Hand
                 };
                 headerBtn.FlatAppearance.BorderSize = 0;
-                headerBtn.FlatAppearance.MouseOverBackColor = Color.FromArgb(35, 35, 100);
+                headerBtn.FlatAppearance.MouseOverBackColor = AppTheme.SidebarHover;
 
                 headerBtn.Click += (_, _) =>
                 {
@@ -202,7 +216,8 @@ namespace GUI.Forms.Main
 
             var old = pnlContent.Controls.Cast<Control>().FirstOrDefault();
             pnlContent.Controls.Clear();
-            old?.Dispose();
+            // View được cache (POS) phải giữ lại để bảo toàn giỏ hàng.
+            if (old != null && !_cachedViews.Contains(old)) old.Dispose();
 
             var view = page.Create();
             view.Dock = DockStyle.Fill;
@@ -228,7 +243,7 @@ namespace GUI.Forms.Main
 
                 var btn = _navButtons[_alertPage];
                 btn.Text = alerts.Count > 0 ? $"{AlertPageText} ({alerts.Count})" : AlertPageText;
-                btn.ForeColor = alerts.Count > 0 ? Color.FromArgb(255, 183, 77) : Color.White;
+                btn.ForeColor = alerts.Count > 0 ? AppTheme.Warning : Color.White;
             }
             catch
             {
@@ -249,8 +264,8 @@ namespace GUI.Forms.Main
             {
                 bool isCurrent = page == active;
                 btn.BackColor = isCurrent ? Primary : SidebarBg;
-                btn.ForeColor = isCurrent ? Color.White : Color.FromArgb(215, 220, 235);
-                btn.Font = isCurrent ? new Font("Segoe UI Semibold", 9.75F, FontStyle.Bold) : new Font("Segoe UI", 9.75F);
+                btn.ForeColor = isCurrent ? Color.White : AppTheme.SidebarText;
+                btn.Font = isCurrent ? NavActiveFont : NavFont;
             }
         }
 
@@ -262,12 +277,36 @@ namespace GUI.Forms.Main
             return form;
         }
 
+        private Control GetOrCreatePosView()
+        {
+            if (_posView == null)
+            {
+                _posView = new POSControl();
+                _cachedViews.Add(_posView);
+            }
+            return _posView;
+        }
+
+        private Control CreateBuildPcPage()
+        {
+            var frm = _sp!.GetRequiredService<BuildPcForm>();
+            frm.SendToPosRequested += items =>
+            {
+                // Không tạo lại POSControl: giỏ hàng đang có được giữ nguyên,
+                // các món từ Build PC sẽ được cộng dồn vào giỏ hiện tại.
+                NavigateTo(_posPage!);
+                if (_posView != null)
+                    _posView.AddItemsToCart(items);
+            };
+            return AsChild(frm);
+        }
+
         private static Control Placeholder(string name) => new Label
         {
             Text = $"{name}\n(đang phát triển)",
             TextAlign = ContentAlignment.MiddleCenter,
-            Font = new Font("Segoe UI", 16F),
-            ForeColor = Color.FromArgb(160, 164, 174)
+            Font = AppTheme.FontTitle,
+            ForeColor = AppTheme.TextMuted
         };
 
         // ------------------------------------------------- Sự kiện

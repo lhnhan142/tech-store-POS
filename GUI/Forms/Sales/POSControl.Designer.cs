@@ -46,15 +46,6 @@
             pnlLeft = new Panel();
             flpProducts = new FlowLayoutPanel();
             flpCategory = new FlowLayoutPanel();
-            btnCatAll = new Button();
-            btnCatMouse = new Button();
-            btnCatKeyboard = new Button();
-            btnCatHeadset = new Button();
-            btnCatMonitor = new Button();
-            btnCatPad = new Button();
-            btnCatParts = new Button();
-            btnCatBag = new Button();
-            btnCatChair = new Button();
             pnlTop = new Panel();
             pnlSearchBox = new Panel();
             txtSearch = new TextBox();
@@ -71,7 +62,7 @@
             // 
             // pnlRight
             // 
-            pnlRight.BackColor = Color.White;
+            pnlRight.BackColor = AppTheme.Surface;
             pnlRight.Controls.Add(flpCart);
             pnlRight.Controls.Add(pnlSummary);
             pnlRight.Controls.Add(lblTitle);
@@ -132,7 +123,7 @@
             // 
             lblTax.Dock = DockStyle.Fill;
             lblTax.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblTax.ForeColor = Color.FromArgb(0, 112, 243);
+            lblTax.ForeColor = AppTheme.Primary;
             lblTax.Location = new Point(193, 84);
             lblTax.Name = "lblTax";
             lblTax.Size = new Size(168, 41);
@@ -144,7 +135,7 @@
             // 
             lblDiscount.Dock = DockStyle.Fill;
             lblDiscount.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblDiscount.ForeColor = Color.FromArgb(0, 112, 243);
+            lblDiscount.ForeColor = AppTheme.Primary;
             lblDiscount.Location = new Point(193, 46);
             lblDiscount.Name = "lblDiscount";
             lblDiscount.Size = new Size(168, 38);
@@ -156,7 +147,7 @@
             // 
             lblTaxText.Dock = DockStyle.Fill;
             lblTaxText.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblTaxText.ForeColor = Color.FromArgb(160, 164, 174);
+            lblTaxText.ForeColor = AppTheme.TextMuted;
             lblTaxText.Location = new Point(19, 84);
             lblTaxText.Name = "lblTaxText";
             lblTaxText.Size = new Size(168, 41);
@@ -168,7 +159,7 @@
             // 
             lblDiscountText.Dock = DockStyle.Fill;
             lblDiscountText.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblDiscountText.ForeColor = Color.FromArgb(160, 164, 174);
+            lblDiscountText.ForeColor = AppTheme.TextMuted;
             lblDiscountText.Location = new Point(19, 46);
             lblDiscountText.Name = "lblDiscountText";
             lblDiscountText.Size = new Size(168, 38);
@@ -180,7 +171,7 @@
             // 
             lblSubtotal.Dock = DockStyle.Fill;
             lblSubtotal.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblSubtotal.ForeColor = Color.FromArgb(0, 112, 243);
+            lblSubtotal.ForeColor = AppTheme.Primary;
             lblSubtotal.Location = new Point(193, 8);
             lblSubtotal.Name = "lblSubtotal";
             lblSubtotal.Size = new Size(168, 38);
@@ -192,7 +183,7 @@
             // 
             lblSubtotalText.Dock = DockStyle.Fill;
             lblSubtotalText.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            lblSubtotalText.ForeColor = Color.FromArgb(160, 164, 174);
+            lblSubtotalText.ForeColor = AppTheme.TextMuted;
             lblSubtotalText.Location = new Point(19, 8);
             lblSubtotalText.Name = "lblSubtotalText";
             lblSubtotalText.Size = new Size(168, 38);
@@ -216,7 +207,7 @@
             lblTotal.AllowDrop = true;
             lblTotal.Dock = DockStyle.Right;
             lblTotal.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-            lblTotal.ForeColor = Color.FromArgb(0, 112, 243);
+            lblTotal.ForeColor = AppTheme.Primary;
             lblTotal.Location = new Point(160, 0);
             lblTotal.Name = "lblTotal";
             lblTotal.Padding = new Padding(0, 0, 16, 0);
@@ -230,7 +221,7 @@
             // 
             lblTotalText.Dock = DockStyle.Left;
             lblTotalText.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
-            lblTotalText.ForeColor = Color.FromArgb(160, 164, 174);
+            lblTotalText.ForeColor = AppTheme.TextMuted;
             lblTotalText.Location = new Point(0, 0);
             lblTotalText.Name = "lblTotalText";
             lblTotalText.Size = new Size(150, 69);
@@ -240,7 +231,7 @@
             // 
             // btnPay
             // 
-            btnPay.BackColor = Color.FromArgb(0, 112, 243);
+            btnPay.BackColor = AppTheme.Primary;
             btnPay.Cursor = Cursors.Hand;
             btnPay.Dock = DockStyle.Bottom;
             btnPay.FlatAppearance.BorderSize = 0;
@@ -258,7 +249,7 @@
             // 
             lblTitle.Dock = DockStyle.Top;
             lblTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
-            lblTitle.ForeColor = Color.FromArgb(15, 15, 60);
+            lblTitle.ForeColor = AppTheme.TextDark;
             lblTitle.Location = new Point(0, 0);
             lblTitle.Name = "lblTitle";
             lblTitle.Padding = new Padding(16, 0, 0, 0);
@@ -269,7 +260,7 @@
             // 
             // pnlLeft
             // 
-            pnlLeft.BackColor = Color.WhiteSmoke;
+            pnlLeft.BackColor = AppTheme.Background;
             pnlLeft.Controls.Add(flpProducts);
             pnlLeft.Controls.Add(flpCategory);
             pnlLeft.Controls.Add(pnlTop);
@@ -290,19 +281,11 @@
             flpProducts.Size = new Size(772, 554);
             flpProducts.TabIndex = 2;
             // 
-            // flpCategory
+            // flpCategory - các chip danh mục được tạo động trong POSControl.cs
             // 
-            flpCategory.AutoScroll = true;
+            flpCategory.AutoSize = true;
+            flpCategory.AutoSizeMode = AutoSizeMode.GrowOnly;
             flpCategory.BackColor = Color.Transparent;
-            flpCategory.Controls.Add(btnCatAll);
-            flpCategory.Controls.Add(btnCatMouse);
-            flpCategory.Controls.Add(btnCatKeyboard);
-            flpCategory.Controls.Add(btnCatHeadset);
-            flpCategory.Controls.Add(btnCatMonitor);
-            flpCategory.Controls.Add(btnCatPad);
-            flpCategory.Controls.Add(btnCatParts);
-            flpCategory.Controls.Add(btnCatBag);
-            flpCategory.Controls.Add(btnCatChair);
             flpCategory.Dock = DockStyle.Top;
             flpCategory.Location = new Point(24, 86);
             flpCategory.Margin = new Padding(0, 0, 14, 0);
@@ -310,133 +293,7 @@
             flpCategory.Padding = new Padding(0, 16, 0, 0);
             flpCategory.Size = new Size(772, 86);
             flpCategory.TabIndex = 1;
-            flpCategory.WrapContents = false;
-            // 
-            // btnCatAll
-            // 
-            btnCatAll.BackColor = Color.FromArgb(0, 112, 243);
-            btnCatAll.FlatAppearance.BorderSize = 0;
-            btnCatAll.FlatStyle = FlatStyle.Flat;
-            btnCatAll.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatAll.ForeColor = Color.White;
-            btnCatAll.Location = new Point(3, 19);
-            btnCatAll.Name = "btnCatAll";
-            btnCatAll.Size = new Size(110, 42);
-            btnCatAll.TabIndex = 0;
-            btnCatAll.Text = "Tất cả";
-            btnCatAll.UseVisualStyleBackColor = false;
-            // 
-            // btnCatMouse
-            // 
-            btnCatMouse.BackColor = Color.White;
-            btnCatMouse.FlatAppearance.BorderSize = 0;
-            btnCatMouse.FlatStyle = FlatStyle.Flat;
-            btnCatMouse.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatMouse.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatMouse.Location = new Point(119, 19);
-            btnCatMouse.Name = "btnCatMouse";
-            btnCatMouse.Size = new Size(110, 42);
-            btnCatMouse.TabIndex = 1;
-            btnCatMouse.Text = "Chuột";
-            btnCatMouse.UseVisualStyleBackColor = false;
-            // 
-            // btnCatKeyboard
-            // 
-            btnCatKeyboard.BackColor = Color.White;
-            btnCatKeyboard.FlatAppearance.BorderSize = 0;
-            btnCatKeyboard.FlatStyle = FlatStyle.Flat;
-            btnCatKeyboard.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatKeyboard.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatKeyboard.Location = new Point(235, 19);
-            btnCatKeyboard.Name = "btnCatKeyboard";
-            btnCatKeyboard.Size = new Size(110, 42);
-            btnCatKeyboard.TabIndex = 2;
-            btnCatKeyboard.Text = "Bàn phím";
-            btnCatKeyboard.UseVisualStyleBackColor = false;
-            // 
-            // btnCatHeadset
-            // 
-            btnCatHeadset.BackColor = Color.White;
-            btnCatHeadset.FlatAppearance.BorderSize = 0;
-            btnCatHeadset.FlatStyle = FlatStyle.Flat;
-            btnCatHeadset.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatHeadset.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatHeadset.Location = new Point(351, 19);
-            btnCatHeadset.Name = "btnCatHeadset";
-            btnCatHeadset.Size = new Size(110, 42);
-            btnCatHeadset.TabIndex = 3;
-            btnCatHeadset.Text = "\tTai nghe";
-            btnCatHeadset.UseVisualStyleBackColor = false;
-            // 
-            // btnCatMonitor
-            // 
-            btnCatMonitor.BackColor = Color.White;
-            btnCatMonitor.FlatAppearance.BorderSize = 0;
-            btnCatMonitor.FlatStyle = FlatStyle.Flat;
-            btnCatMonitor.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatMonitor.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatMonitor.Location = new Point(467, 19);
-            btnCatMonitor.Name = "btnCatMonitor";
-            btnCatMonitor.Size = new Size(110, 42);
-            btnCatMonitor.TabIndex = 4;
-            btnCatMonitor.Text = "\tMàn hình";
-            btnCatMonitor.UseVisualStyleBackColor = false;
-            // 
-            // btnCatPad
-            // 
-            btnCatPad.BackColor = Color.White;
-            btnCatPad.FlatAppearance.BorderSize = 0;
-            btnCatPad.FlatStyle = FlatStyle.Flat;
-            btnCatPad.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatPad.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatPad.Location = new Point(583, 19);
-            btnCatPad.Name = "btnCatPad";
-            btnCatPad.Size = new Size(110, 42);
-            btnCatPad.TabIndex = 5;
-            btnCatPad.Text = "Lót chuột";
-            btnCatPad.UseVisualStyleBackColor = false;
-            // 
-            // btnCatParts
-            // 
-            btnCatParts.BackColor = Color.White;
-            btnCatParts.FlatAppearance.BorderSize = 0;
-            btnCatParts.FlatStyle = FlatStyle.Flat;
-            btnCatParts.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatParts.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatParts.Location = new Point(699, 19);
-            btnCatParts.Name = "btnCatParts";
-            btnCatParts.Size = new Size(143, 42);
-            btnCatParts.TabIndex = 6;
-            btnCatParts.Text = "\tLinh kiện PC";
-            btnCatParts.UseVisualStyleBackColor = false;
-            // 
-            // btnCatBag
-            // 
-            btnCatBag.BackColor = Color.White;
-            btnCatBag.FlatAppearance.BorderSize = 0;
-            btnCatBag.FlatStyle = FlatStyle.Flat;
-            btnCatBag.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatBag.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatBag.Location = new Point(848, 19);
-            btnCatBag.Name = "btnCatBag";
-            btnCatBag.Size = new Size(127, 42);
-            btnCatBag.TabIndex = 7;
-            btnCatBag.Text = "\tBalo &&Túi";
-            btnCatBag.UseVisualStyleBackColor = false;
-            // 
-            // btnCatChair
-            // 
-            btnCatChair.BackColor = Color.White;
-            btnCatChair.FlatAppearance.BorderSize = 0;
-            btnCatChair.FlatStyle = FlatStyle.Flat;
-            btnCatChair.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
-            btnCatChair.ForeColor = Color.FromArgb(15, 15, 60);
-            btnCatChair.Location = new Point(981, 19);
-            btnCatChair.Name = "btnCatChair";
-            btnCatChair.Size = new Size(157, 42);
-            btnCatChair.TabIndex = 8;
-            btnCatChair.Text = "Ghế gaming";
-            btnCatChair.UseVisualStyleBackColor = false;
+            flpCategory.WrapContents = true;
             // 
             // pnlTop
             // 
@@ -449,7 +306,7 @@
             // 
             // pnlSearchBox
             // 
-            pnlSearchBox.BackColor = Color.White;
+            pnlSearchBox.BackColor = AppTheme.Surface;
             pnlSearchBox.Controls.Add(txtSearch);
             pnlSearchBox.Controls.Add(btnSearch);
             pnlSearchBox.Dock = DockStyle.Left;
@@ -466,13 +323,13 @@
             txtSearch.Font = new Font("Segoe UI", 12F);
             txtSearch.Location = new Point(26, 14);
             txtSearch.Name = "txtSearch";
-            txtSearch.PlaceholderText = "\tTìm sản phẩm hoặc quét mã vạch...";
+            txtSearch.PlaceholderText = "Tìm sản phẩm hoặc quét mã vạch...";
             txtSearch.Size = new Size(472, 32);
             txtSearch.TabIndex = 2;
             // 
             // btnSearch
             // 
-            btnSearch.BackColor = Color.FromArgb(0, 112, 243);
+            btnSearch.BackColor = AppTheme.Primary;
             btnSearch.Dock = DockStyle.Right;
             btnSearch.FlatAppearance.BorderSize = 0;
             btnSearch.FlatStyle = FlatStyle.Flat;
@@ -480,9 +337,10 @@
             btnSearch.ForeColor = Color.White;
             btnSearch.Location = new Point(515, 8);
             btnSearch.Name = "btnSearch";
-            btnSearch.Padding = new Padding(8, 8, 8, 0);
+            btnSearch.Padding = Padding.Empty;
             btnSearch.Size = new Size(127, 46);
             btnSearch.TabIndex = 1;
+            btnSearch.TextAlign = ContentAlignment.MiddleCenter;
             btnSearch.Text = "Tìm kiếm";
             btnSearch.UseVisualStyleBackColor = false;
             btnSearch.Click += btnSearch_Click;
@@ -516,15 +374,6 @@
         private Button btnSearch;
         private TextBox txtSearch;
         private FlowLayoutPanel flpCategory;
-        private Button btnCatAll;
-        private Button btnCatMouse;
-        private Button btnCatKeyboard;
-        private Button btnCatHeadset;
-        private Button btnCatMonitor;
-        private Button btnCatPad;
-        private Button btnCatParts;
-        private Button btnCatBag;
-        private Button btnCatChair;
         private FlowLayoutPanel flpProducts;
         private Panel pnlSummary;
         private Label lblTitle;

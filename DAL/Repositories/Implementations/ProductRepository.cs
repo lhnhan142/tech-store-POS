@@ -39,6 +39,17 @@ namespace DAL.Repositories.Implementations
                 .ToListAsync();
         }
 
+        public async Task<List<Product>> GetAllWithSpecsAsync()
+        {
+            return await _dbSet
+                .AsNoTracking()
+                .Include(p => p.Category)
+                .Include(p => p.Brand)
+                .Include(p => p.Specifications)
+                .OrderBy(p => p.Name)
+                .ToListAsync();
+        }
+
         public async Task<bool> BarcodeExistsAsync(string barcode, int? excludeId = null)
         {
             return await _dbSet.AnyAsync(p => p.Barcode == barcode && (excludeId == null || p.Id != excludeId));

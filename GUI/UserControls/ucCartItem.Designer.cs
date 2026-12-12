@@ -91,7 +91,7 @@
             btnPlus.Name = "btnPlus";
             btnPlus.Size = new Size(37, 34);
             btnPlus.TabIndex = 3;
-            btnPlus.Text = "\t+";
+            btnPlus.Text = "+";
             btnPlus.UseVisualStyleBackColor = true;
             // 
             // lblLineTotal
@@ -103,7 +103,7 @@
             lblLineTotal.Name = "lblLineTotal";
             lblLineTotal.Size = new Size(140, 34);
             lblLineTotal.TabIndex = 2;
-            lblLineTotal.Text = "\t390.000đ";
+            lblLineTotal.Text = "390.000đ";
             lblLineTotal.TextAlign = ContentAlignment.MiddleRight;
             // 
             // lblQty
@@ -129,7 +129,7 @@
             btnMinus.Name = "btnMinus";
             btnMinus.Size = new Size(39, 34);
             btnMinus.TabIndex = 0;
-            btnMinus.Text = "\t−";
+            btnMinus.Text = "−";
             btnMinus.UseVisualStyleBackColor = true;
             // 
             // pnlTop
@@ -151,7 +151,7 @@
             lblName.Name = "lblName";
             lblName.Size = new Size(216, 40);
             lblName.TabIndex = 1;
-            lblName.Text = "\tChuột Logitech G102";
+            lblName.Text = "Chuột Logitech G102";
             lblName.Click += lblName_Click;
             // 
             // btnRemove

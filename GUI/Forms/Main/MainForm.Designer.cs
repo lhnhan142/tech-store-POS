@@ -83,7 +83,7 @@ namespace GUI.Forms.Main
             // 
             lblTitle.Dock = DockStyle.Fill;
             lblTitle.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point);
-            lblTitle.ForeColor = Color.FromArgb(15, 15, 60);
+            lblTitle.ForeColor = AppTheme.TextDark;
             lblTitle.Location = new Point(20, 10);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(840, 40);
@@ -119,7 +119,7 @@ namespace GUI.Forms.Main
             // 
             // pnlSidebar
             // 
-            pnlSidebar.BackColor = Color.FromArgb(15, 15, 60);
+            pnlSidebar.BackColor = AppTheme.SidebarBg;
             pnlSidebar.Controls.Add(pnlNav);
             pnlSidebar.Controls.Add(lblBrand);
             pnlSidebar.Dock = DockStyle.Left;
@@ -131,7 +131,7 @@ namespace GUI.Forms.Main
             // pnlNav
             // 
             pnlNav.AutoScroll = true;
-            pnlNav.BackColor = Color.FromArgb(15, 15, 60);
+            pnlNav.BackColor = AppTheme.SidebarBg;
             pnlNav.Dock = DockStyle.Fill;
             pnlNav.Location = new Point(0, 64);
             pnlNav.Name = "pnlNav";
@@ -153,7 +153,7 @@ namespace GUI.Forms.Main
             // pnlContent
             // 
             pnlContent.AutoScroll = true;
-            pnlContent.BackColor = Color.FromArgb(245, 245, 245);
+            pnlContent.BackColor = AppTheme.Background;
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(240, 84);
             pnlContent.Name = "pnlContent";
@@ -164,7 +164,7 @@ namespace GUI.Forms.Main
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            BackColor = Color.FromArgb(245, 245, 245);
+            BackColor = AppTheme.Background;
             ClientSize = new Size(1280, 760);
             Controls.Add(pnlContent);
             Controls.Add(pnlSidebar);

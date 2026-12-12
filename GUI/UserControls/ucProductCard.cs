@@ -15,16 +15,31 @@ namespace GUI.UserControls
         public event EventHandler<int>? ProductClicked;
         private int _productId;
 
+        // Cache ảnh theo đường dẫn: lọc/tìm kiếm tạo lại hàng trăm thẻ liên tục,
+        // không đọc lại cùng một file từ đĩa mỗi lần -> POS khởi động/lọc nhanh hơn.
+        private static readonly object ImageCacheLock = new();
+        private static readonly Dictionary<string, Image> ImageCache = new(StringComparer.OrdinalIgnoreCase);
+        private const int MaxCachedImages = 256;
+
+        private static Image GetCachedImage(string path)
+        {
+            lock (ImageCacheLock)
+            {
+                if (ImageCache.TryGetValue(path, out var cached)) return cached;
+                using var img = Image.FromFile(path);
+                var copy = new Bitmap(img); // copy ra để không khóa file
+                if (ImageCache.Count >= MaxCachedImages) ImageCache.Clear();
+                ImageCache[path] = copy;
+                return copy;
+            }
+        }
+
         public ucProductCard()
         {
             InitializeComponent();
 
-            // PictureBox không tự dispose Image, tự giải phóng khi card bị hủy
-            Disposed += (s, e) =>
-            {
-                picImage.Image?.Dispose();
-                picImage.Image = null;
-            };
+            // Ảnh được chia sẻ qua cache nên không dispose ở đây (chỉ bỏ reference).
+            Disposed += (s, e) => picImage.Image = null;
 
             // Ảnh vừa khung, không bị méo
             picImage.SizeMode = PictureBoxSizeMode.Zoom;
@@ -54,15 +69,36 @@ namespace GUI.UserControls
             lblPrice.Text = price.ToString("N0", new CultureInfo("vi-VN")) + "đ";
             lblStock.Text = $"Kho: {stock}";
 
-            // Xóa ảnh cũ trước khi nạp ảnh mới
-            picImage.Image?.Dispose();
-            picImage.Image = null;
-
-            if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
+            try
             {
-                using var img = Image.FromFile(imagePath);
-                picImage.Image = new Bitmap(img); // copy ra, không khóa file ảnh
+                picImage.Image = !string.IsNullOrEmpty(imagePath) && File.Exists(imagePath)
+                    ? GetCachedImage(imagePath)
+                    : CreatePlaceholder();
             }
+            catch
+            {
+                // File hỏng / sai định dạng / thiếu: hiện ảnh giữ chỗ, không crash app.
+                picImage.Image = CreatePlaceholder();
+            }
+        }
+
+        private static Bitmap CreatePlaceholder()
+        {
+            var bmp = new Bitmap(240, 180);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.FromArgb(238, 240, 245));
+                using var font = new Font("Segoe UI", 11F);
+                using var brush = new SolidBrush(Color.FromArgb(140, 146, 160));
+                var format = new StringFormat
+                {
+                    Alignment = StringAlignment.Center,
+                    LineAlignment = StringAlignment.Center
+                };
+                g.DrawString("Không có ảnh", font, brush,
+                    new RectangleF(0, 0, bmp.Width, bmp.Height), format);
+            }
+            return bmp;
         }
 
         // Các hàm dưới do Designer tạo khi nhấp đúp. Giữ lại để khỏi lỗi build.

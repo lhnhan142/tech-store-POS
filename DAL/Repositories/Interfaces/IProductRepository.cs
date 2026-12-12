@@ -19,6 +19,9 @@ namespace DAL.Repositories.Interfaces
         // Toàn bộ sản phẩm kèm Danh mục + Thương hiệu, sắp theo tên
         Task<List<Product>> GetAllWithDetailsAsync();
 
+        // Toàn bộ sản phẩm kèm Danh mục + Thương hiệu + Thông số kỹ thuật (dùng cho Build PC / So sánh)
+        Task<List<Product>> GetAllWithSpecsAsync();
+
         // Mã vạch đã có sản phẩm khác dùng chưa (excludeId dùng khi sửa)
         Task<bool> BarcodeExistsAsync(string barcode, int? excludeId = null);
 
