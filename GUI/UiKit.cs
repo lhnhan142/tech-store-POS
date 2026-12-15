@@ -1,5 +1,6 @@
 using HopeRoundButton = ReaLTaiizor.Controls.HopeRoundButton;
 using ReaLTaiizor.Util;
+using System.Drawing.Drawing2D;
 
 namespace GUI
 {
@@ -89,7 +90,7 @@ namespace GUI
             grid.ColumnHeadersHeight = owner.S(42);
             grid.ColumnHeadersDefaultCellStyle.BackColor = InputBg;
             grid.ColumnHeadersDefaultCellStyle.ForeColor = LabelGray;
-            grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 9.5F);
+            grid.ColumnHeadersDefaultCellStyle.Font = AppTheme.FontGridHeader;
             grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = InputBg;
             grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = LabelGray;
             grid.ColumnHeadersDefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleLeft;
@@ -107,7 +108,7 @@ namespace GUI
         {
             btn.Text = text;
             btn.ButtonType = type;
-            btn.Font = new Font("Segoe UI Semibold", 10F);
+            btn.Font = AppTheme.FontSemibold;
             btn.Dock = DockStyle.Fill;
             btn.Margin = new Padding(owner.S(3));
             btn.Click += onClick;
@@ -131,6 +132,34 @@ namespace GUI
                 if (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(ch) != System.Globalization.UnicodeCategory.NonSpacingMark)
                     sb.Append(ch);
             return sb.ToString().Replace('đ', 'd').Replace('Đ', 'D').ToLowerInvariant();
+        }
+
+        /// <summary>Button phẳng dùng chung (POS chips, nút tìm kiếm...): cùng font, màu và hover.</summary>
+        public static void StyleFlatButton(Button btn, string text, bool primary, Font? font = null)
+        {
+            btn.Text = text;
+            btn.FlatStyle = FlatStyle.Flat;
+            btn.FlatAppearance.BorderSize = 0;
+            btn.FlatAppearance.MouseOverBackColor = primary ? AppTheme.PrimaryHover : AppTheme.Border;
+            btn.BackColor = primary ? AppTheme.Primary : AppTheme.Surface;
+            btn.ForeColor = primary ? Color.White : AppTheme.TextDark;
+            btn.Font = font ?? AppTheme.FontBold;
+            btn.Cursor = Cursors.Hand;
+            btn.UseVisualStyleBackColor = false;
+        }
+
+        /// <summary>Bo góc control kiểu card/nút để POS khớp với các form dùng HopeRoundButton.</summary>
+        public static void Round(Control c, int radius)
+        {
+            if (c.Width <= 0 || c.Height <= 0) return;
+            int d = Math.Min(radius * 2, Math.Min(c.Width, c.Height));
+            using var path = new GraphicsPath();
+            path.AddArc(0, 0, d, d, 180, 90);
+            path.AddArc(c.Width - d, 0, d, d, 270, 90);
+            path.AddArc(c.Width - d, c.Height - d, d, d, 0, 90);
+            path.AddArc(0, c.Height - d, d, d, 90, 90);
+            path.CloseFigure();
+            c.Region = new Region(path);
         }
     }
 

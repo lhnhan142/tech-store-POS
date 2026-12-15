@@ -51,7 +51,18 @@ namespace GUI.Forms.InvoiceAndReturn
 
             BuildUi();
 
-            Load += async (_, _) => await RunSafeAsync(LoadShippingRequestsAsync);
+            Load += async (_, _) =>
+            {
+                if (!TopLevel)
+                {
+                    _pnlHeader.Height = 50;
+                    _pnlHeader.BackColor = Color.White;
+                    _lblTitle.ForeColor = Color.FromArgb(15, 15, 60);
+                    _lblTitle.Font = new Font("Segoe UI", 12F, FontStyle.Bold);
+                    _lblTitle.Location = new Point(20, 12);
+                }
+                await RunSafeAsync(LoadShippingRequestsAsync);
+            };
         }
 
         private void BuildUi()

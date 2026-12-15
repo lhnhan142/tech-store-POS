@@ -21,11 +21,13 @@ namespace GUI.Forms.Sales
     public partial class POSControl : UserControl
     {
         private const int MinCardWidth = 260;
+        // CSDL mới có >1000 sản phẩm: chỉ vẽ một phần trước, bấm "Hiện thêm" để tải tiếp.
+        private const int CardsPerPage = 120;
         private const int CardGap = 16;
         private const int GridPad = 16; // lề trên và dưới của lưới
         private static readonly CultureInfo Vi = new("vi-VN");
-        private static readonly Color Primary = Color.FromArgb(0, 112, 243);
-        private static readonly Color TextDark = Color.FromArgb(15, 15, 60);
+        private static readonly Color Primary = AppTheme.Primary;
+        private static readonly Color TextDark = AppTheme.TextDark;
 
         // ĐỔI 1: thêm ImageFile (tên file ảnh trong Images\Products)
         private record ProductItem(int Id, string Name, decimal Price, int Stock, int CategoryId, string Barcode, string? ImageFile);
@@ -36,6 +38,7 @@ namespace GUI.Forms.Sales
         private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 300 };
         private Panel pnlGrid = null!;       // thay cho flpProducts, xếp thẻ bằng tọa độ
         private int _selectedCategoryId = 0; // 0 = Tất cả
+        private int _visibleCardCount = CardsPerPage;
         private decimal _discount = 0;       // Tiền giảm giá thực tế (VNĐ)
         private decimal _discountPercent = 0; // % giảm giá nếu áp dụng theo %
         private bool _isDiscountPercent = false; // Đang giảm theo % hay VNĐ
@@ -52,6 +55,15 @@ namespace GUI.Forms.Sales
         public POSControl()
         {
             InitializeComponent();
+
+            // Dùng chung style với các form khác (font/màu/border) + bo góc.
+            UiKit.StyleFlatButton(btnSearch, "Tìm kiếm", primary: true);
+            btnSearch.TextAlign = ContentAlignment.MiddleCenter;
+            UiKit.Round(btnSearch, 8);
+            btnSearch.Resize += (_, _) => UiKit.Round(btnSearch, 8);
+            UiKit.StyleFlatButton(btnPay, "Thanh toán", primary: true);
+            UiKit.Round(btnPay, 10);
+            btnPay.Resize += (_, _) => UiKit.Round(btnPay, 10);
 
             SetupGridPanel();
             LoadProducts();
@@ -119,43 +131,62 @@ namespace GUI.Forms.Sales
         private void LoadProducts()
         {
             LoadFakeProducts();
+            _ = LoadProductsFromDbAsync();
+        }
 
-            _ = Task.Run(async () =>
+        private async Task LoadProductsFromDbAsync()
+        {
+            try
             {
-                try
+                if (Program.ServiceProvider == null) return;
+
+                using var scope = Program.ServiceProvider.CreateScope();
+                var productService = scope.ServiceProvider.GetService<IProductService>();
+                if (productService == null) return;
+
+                var dbProducts = await productService.GetAllAsync();
+                if (dbProducts == null || dbProducts.Count == 0) return;
+
+                void ApplyProducts()
                 {
-                    if (Program.ServiceProvider != null)
+                    if (IsDisposed) return;
+
+                    _allProducts.Clear();
+                    foreach (var p in dbProducts)
                     {
-                        using var scope = Program.ServiceProvider.CreateScope();
-                        var productService = scope.ServiceProvider.GetService<IProductService>();
-                        if (productService != null)
-                        {
-                            var dbProducts = await productService.GetAllAsync();
-                            if (dbProducts != null && dbProducts.Count > 0)
-                            {
-                                BeginInvoke(new Action(() =>
-                                {
-                                    _allProducts.Clear();
-                                    foreach (var p in dbProducts)
-                                    {
-                                        _allProducts.Add(new ProductItem(
-                                            p.Id,
-                                            p.Name,
-                                            p.Price,
-                                            p.StockQuantity,
-                                            p.CategoryId,
-                                            p.Barcode ?? "",
-                                            p.ImageUrl
-                                        ));
-                                    }
-                                    ApplyFilter();
-                                }));
-                            }
-                        }
+                        _allProducts.Add(new ProductItem(
+                            p.Id,
+                            p.Name,
+                            p.Price,
+                            p.StockQuantity,
+                            p.CategoryId,
+                            p.Barcode ?? "",
+                            p.ImageUrl
+                        ));
                     }
+                    ApplyFilter();
                 }
-                catch { }
-            });
+
+                // POSControl thường được tạo trong lúc MainForm đang Load: lúc này handle
+                // chưa tồn tại -> BeginInvoke sẽ throw và bị catch ở dưới -> chỉ còn hàng giả.
+                if (IsHandleCreated)
+                    BeginInvoke(new Action(ApplyProducts));
+                else
+                {
+                    EventHandler? onHandleCreated = null;
+                    onHandleCreated = (_, _) =>
+                    {
+                        HandleCreated -= onHandleCreated;
+                        if (!IsDisposed)
+                            BeginInvoke(new Action(ApplyProducts));
+                    };
+                    HandleCreated += onHandleCreated;
+                }
+            }
+            catch
+            {
+                // Giữ danh sách sản phẩm mẫu nếu không đọc được CSDL.
+            }
         }
 
         private void LoadFakeProducts()
@@ -172,33 +203,135 @@ namespace GUI.Forms.Sales
                 new ProductItem(7,  "Màn hình LG 24MP60G", 3200000, 25, 4, "880123456795", "lg-24mp60g.jpg"),
                 new ProductItem(8,  "Lót chuột Corsair MM300", 350000, 100, 5, "880123456796", "corsair-mm300.jpg"),
                 new ProductItem(9,  "Chuột không dây Logitech MX Master 3S", 2500000, 15, 1, "880123456801", "mx-master3s.jpg"),
-                new ProductItem(10, "RAM Corsair Vengeance RGB Pro 16GB (2x8GB)", 1450000, 50, 6, "880123456809", "corsair-vengeance.jpg"),
-                new ProductItem(11, "Ổ cứng SSD Samsung 980 PRO 1TB PCIe 4.0", 2300000, 40, 6, "880123456810", "samsung-980pro.jpg"),
+                new ProductItem(10, "RAM Corsair Vengeance RGB Pro 16GB (2x8GB)", 1450000, 50, 13, "880123456809", "corsair-vengeance.jpg"),
+                new ProductItem(11, "Ổ cứng SSD Samsung 980 PRO 1TB PCIe 4.0", 2300000, 40, 15, "880123456810", "samsung-980pro.jpg"),
                 new ProductItem(12, "Balo Laptop Targus 15.6 inch", 750000, 60, 8, "880123456815", "targus-156.jpg"),
                 new ProductItem(13, "Ghế Gaming DXRacer Master Series", 8500000, 5, 10, "880123456818", "dxracer.jpg"),
             });
         }
 
-        // ---------- Chip danh mục ----------
+        // ---------- Chip danh mục (đọc từ bảng Categories thay vì hardcode) ----------
+        private static readonly Font ChipFont = AppTheme.FontBold;
+
+        // Dùng khi chưa có/không đọc được CSDL để vẫn hiển thị đủ danh mục mặc định.
+        private static readonly (int Id, string Name)[] DefaultCategories =
+        {
+            (1, "Chuột máy tính"),
+            (2, "Bàn phím"),
+            (3, "Tai nghe"),
+            (4, "Màn hình"),
+            (5, "Lót chuột"),
+            (8, "Balo & Túi chống sốc"),
+            (9, "Webcam & Microphone"),
+            (10, "Ghế & Bàn Gaming"),
+            (11, "CPU - Bộ vi xử lý"),
+            (12, "Mainboard - Bo mạch chủ"),
+            (13, "RAM - Bộ nhớ trong"),
+            (14, "VGA - Card màn hình"),
+            (15, "SSD - Ổ cứng thể rắn"),
+            (16, "Nguồn máy tính"),
+            (17, "Vỏ case"),
+            (18, "Tản nhiệt"),
+            (19, "Loa & Âm thanh"),
+        };
+
         private void SetupCategoryChips()
         {
-            _chips.AddRange(new (Button, int)[]
+            flpCategory.AutoScroll = false;
+            flpCategory.WrapContents = true;
+            RebuildCategoryChips(DefaultCategories);
+
+            _ = LoadCategoriesAsync();
+        }
+
+        private async Task LoadCategoriesAsync()
+        {
+            try
             {
-                (btnCatAll, 0),
-                (btnCatMouse, 1),
-                (btnCatKeyboard, 2),
-                (btnCatHeadset, 3),
-                (btnCatMonitor, 4),
-                (btnCatPad, 5),
-                (btnCatParts, 6),
-                (btnCatBag, 8),
-                (btnCatChair, 10),
-            });
+                if (Program.ServiceProvider == null) return;
 
-            foreach (var (btn, categoryId) in _chips)
-                btn.Click += (s, e) => SelectCategory(categoryId);
+                using var scope = Program.ServiceProvider.CreateScope();
+                var categoryService = scope.ServiceProvider.GetService<ICategoryService>();
+                if (categoryService == null) return;
 
+                var categories = await categoryService.GetAllAsync();
+                if (categories == null || categories.Count == 0) return;
+
+                var items = categories.Select(c => (c.Id, c.Name)).ToArray();
+                if (IsDisposed) return;
+
+                void ApplyCategories()
+                {
+                    if (IsDisposed) return;
+
+                    // Danh mục có thể đã bị xóa trong lúc tải: quay về "Tất cả".
+                    if (_selectedCategoryId != 0 && items.All(i => i.Id != _selectedCategoryId))
+                        _selectedCategoryId = 0;
+
+                    RebuildCategoryChips(items);
+                    ApplyFilter();
+                }
+
+                if (IsHandleCreated)
+                    BeginInvoke(new Action(ApplyCategories));
+                else
+                {
+                    EventHandler? onHandleCreated = null;
+                    onHandleCreated = (_, _) =>
+                    {
+                        HandleCreated -= onHandleCreated;
+                        if (!IsDisposed)
+                            BeginInvoke(new Action(ApplyCategories));
+                    };
+                    HandleCreated += onHandleCreated;
+                }
+            }
+            catch
+            {
+                // Giữ danh mục mặc định nếu không tải được từ CSDL.
+            }
+        }
+
+        private void RebuildCategoryChips(IEnumerable<(int Id, string Name)> categories)
+        {
+            flpCategory.SuspendLayout();
+
+            foreach (Control c in flpCategory.Controls.Cast<Control>().ToList())
+            {
+                flpCategory.Controls.Remove(c);
+                c.Dispose();
+            }
+            _chips.Clear();
+
+            AddCategoryChip(0, "Tất cả");
+            foreach (var (id, name) in categories)
+                AddCategoryChip(id, name);
+
+            flpCategory.ResumeLayout(true);
             HighlightChips();
+        }
+
+        private void AddCategoryChip(int categoryId, string text)
+        {
+            int width = Math.Max(80, TextRenderer.MeasureText(text, ChipFont).Width + 28);
+            var btn = new Button
+            {
+                Text = text,
+                Name = $"btnCat_{categoryId}",
+                Font = ChipFont,
+                Size = new Size(width, 38),
+                Margin = new Padding(0, 0, 8, 8),
+                FlatStyle = FlatStyle.Flat,
+                UseVisualStyleBackColor = false,
+                Cursor = Cursors.Hand,
+                TabStop = false
+            };
+            UiKit.StyleFlatButton(btn, text, primary: false, ChipFont);
+            UiKit.Round(btn, 8);
+            btn.Click += (_, _) => SelectCategory(categoryId);
+
+            flpCategory.Controls.Add(btn);
+            _chips.Add((btn, categoryId));
         }
 
         private void SelectCategory(int categoryId)
@@ -254,9 +387,10 @@ namespace GUI.Forms.Sales
         }
 
         // ---------- Lọc và vẽ lưới sản phẩm ----------
-        private void ApplyFilter()
+        private void ApplyFilter(bool resetPage = true)
         {
             string keyword = Normalize(txtSearch.Text.Trim());
+            if (resetPage) _visibleCardCount = CardsPerPage; // mỗi lần lọc/tìm kiếm bắt đầu từ trang đầu
 
             var result = _allProducts.Where(p =>
                 (_selectedCategoryId == 0 || p.CategoryId == _selectedCategoryId) &&
@@ -282,23 +416,46 @@ namespace GUI.Forms.Sales
 
             if (products.Count == 0)
             {
+                string emptyText = txtSearch.Text.Trim().Length == 0 && _selectedCategoryId != 0
+                    ? "Danh mục này hiện chưa có sản phẩm."
+                    : "Không tìm thấy sản phẩm.";
                 pnlGrid.Controls.Add(new Label
                 {
-                    Text = "Không tìm thấy sản phẩm.",
+                    Text = emptyText,
                     AutoSize = true,
                     Font = new Font("Segoe UI", 11F),
                     ForeColor = Color.FromArgb(160, 164, 174),
                     Location = new Point(8, GridPad)
                 });
             }
-
-            foreach (var p in products)
+            foreach (var p in products.Take(_visibleCardCount))
             {
                 var card = new ucProductCard();
                 string? img = ImagePathOf(p.ImageFile);   // ĐỔI 4: truyền đường dẫn ảnh thay vì null
                 card.SetData(p.Id, p.Name, p.Price, p.Stock, img);
                 card.ProductClicked += (s, id) => AddToCart(p.Id, p.Name, p.Price, p.Stock, img);
                 pnlGrid.Controls.Add(card);
+            }
+
+            if (products.Count > _visibleCardCount)
+            {
+                var more = new Button
+                {
+                    Name = "btnShowMore",
+                    Text = $"Hiện thêm ({products.Count - _visibleCardCount} sản phẩm)",
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.White,
+                    ForeColor = TextDark,
+                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
+                    Cursor = Cursors.Hand
+                };
+                more.FlatAppearance.BorderColor = Color.FromArgb(210, 214, 224);
+                more.Click += (_, _) =>
+                {
+                    _visibleCardCount += CardsPerPage;
+                    ApplyFilter(resetPage: false);
+                };
+                pnlGrid.Controls.Add(more);
             }
 
             pnlGrid.ResumeLayout(false);
@@ -315,10 +472,14 @@ namespace GUI.Forms.Sales
             if (available <= 0) return;
 
             var cards = pnlGrid.Controls.OfType<ucProductCard>().ToList();
+            // Chừa chỗ cho dòng thông báo (không có kết quả / bị giới hạn số thẻ).
+            int topPad = GridPad + (pnlGrid.Controls.OfType<Label>().Any() ? 30 : 0);
 
-            int cols = 3;
+            // Tính số cột linh hoạt theo bề rộng thực tế của panel (tối thiểu 2 cột, tối đa 5 cột)
+            int targetCardWidth = 230;
+            int cols = Math.Max(2, Math.Min(5, (available + CardGap) / (targetCardWidth + CardGap)));
             int cardWidth = (available - (cols - 1) * CardGap) / cols;
-            int cardHeight = (int)(cardWidth * 1.26);
+            int cardHeight = Math.Max(220, (int)(cardWidth * 1.18));
 
             pnlGrid.SuspendLayout();
 
@@ -330,17 +491,80 @@ namespace GUI.Forms.Sales
                 int row = i / cols;
                 int col = i % cols;
                 cards[i].Size = new Size(cardWidth, cardHeight);
-                cards[i].Location = new Point(col * (cardWidth + CardGap), GridPad + row * (cardHeight + CardGap));
+                cards[i].Location = new Point(col * (cardWidth + CardGap), topPad + row * (cardHeight + CardGap));
             }
 
             int rows = cards.Count == 0 ? 0 : (cards.Count + cols - 1) / cols;
-            int contentHeight = GridPad + rows * (cardHeight + CardGap) + GridPad;
+            int contentHeight = topPad + rows * (cardHeight + CardGap);
+
+            var more = pnlGrid.Controls.OfType<Button>().FirstOrDefault(b => b.Name == "btnShowMore");
+            if (more != null)
+            {
+                more.Size = new Size(cardWidth, 38);
+                more.Location = new Point(0, contentHeight + CardGap);
+                contentHeight += CardGap + 38;
+            }
+
+            contentHeight += GridPad;
             pnlGrid.AutoScrollMinSize = new Size(0, contentHeight);
 
             pnlGrid.ResumeLayout(true);
         }
 
         // ---------- Giỏ hàng ----------
+        /// <summary>Thêm hàng loạt sản phẩm vào giỏ POS (dùng từ Trình Build PC).</summary>
+        public void AddItemsToCart(IEnumerable<CartItemDTO> items)
+        {
+            int added = 0;
+            var skipped = new List<string>();
+
+            foreach (var src in items)
+            {
+                if (src.Stock <= 0)
+                {
+                    skipped.Add(src.Name);
+                    continue;
+                }
+
+                var existing = _cart.FirstOrDefault(x => x.ProductId == src.ProductId);
+                int addQty = Math.Max(1, src.Quantity);
+                if (existing == null)
+                {
+                    int qty = Math.Min(addQty, src.Stock);
+                    _cart.Add(new CartItemDTO
+                    {
+                        ProductId = src.ProductId,
+                        Name = src.Name,
+                        UnitPrice = src.UnitPrice,
+                        Quantity = qty,
+                        Stock = src.Stock,
+                        ImagePath = src.ImagePath
+                    });
+                    added++;
+                }
+                else if (existing.Quantity < existing.Stock)
+                {
+                    existing.Quantity = Math.Min(existing.Stock, existing.Quantity + addQty);
+                    added++;
+                }
+                else
+                {
+                    skipped.Add($"{src.Name} (đạt tối đa tồn kho)");
+                }
+            }
+
+            RefreshCart();
+
+            if (skipped.Count > 0)
+            {
+                MessageBox.Show(
+                    $"Đã thêm {added} sản phẩm vào giỏ POS.\nMột số món bỏ qua:\n• " + string.Join("\n• ", skipped),
+                    "Thêm từ Build PC",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+        }
+
         private void AddToCart(int id, string name, decimal price, int stock, string? imagePath = null)
         {
             var item = _cart.FirstOrDefault(x => x.ProductId == id);

@@ -8,25 +8,25 @@ namespace GUI.Themes
     /// </summary>
     public static class InvoiceTheme
     {
-        // Sidebar & Header (Đồng bộ màu xanh nước biển với giao diện chung của hệ thống)
-        public static readonly Color SidebarDark = Color.FromArgb(14, 85, 158);       // Xanh nước biển đậm (#0e559e)
-        public static readonly Color HeaderBg = Color.FromArgb(248, 250, 252);        // Nền thanh công cụ/header
-        public static readonly Color FormBg = Color.FromArgb(243, 244, 246);          // Nền form (#f3f4f6)
-        public static readonly Color CardBg = Color.White;
+        // Dùng chung token của toàn ứng dụng; chỉ giữ riêng màu trạng thái đơn hàng bên dưới.
+        public static readonly Color SidebarDark = AppTheme.SidebarBg;
+        public static readonly Color HeaderBg = AppTheme.Surface;
+        public static readonly Color FormBg = AppTheme.Background;
+        public static readonly Color CardBg = AppTheme.Surface;
 
         // Nút bấm & hành động chính
-        public static readonly Color Primary = Color.FromArgb(0, 112, 243);           // Xanh nước biển (#0070f3 - chuẩn POS)
-        public static readonly Color PrimaryHover = Color.FromArgb(0, 90, 200);
-        public static readonly Color Secondary = Color.FromArgb(229, 231, 235);       // Nút phụ/hủy
-        public static readonly Color SecondaryText = Color.FromArgb(55, 65, 81);
-        public static readonly Color Danger = Color.FromArgb(220, 38, 38);            // Nút đỏ từ chối/hủy (#dc2626)
+        public static readonly Color Primary = AppTheme.Primary;
+        public static readonly Color PrimaryHover = AppTheme.PrimaryHover;
+        public static readonly Color Secondary = AppTheme.Border;
+        public static readonly Color SecondaryText = AppTheme.TextDark;
+        public static readonly Color Danger = AppTheme.Danger;
 
-        // Phông chữ chuẩn
+        // Phông chữ chuẩn (cùng bộ với AppTheme)
         public static readonly Font HeaderFont = new("Segoe UI", 13F, FontStyle.Bold);
         public static readonly Font SubHeaderFont = new("Segoe UI", 11F, FontStyle.Bold);
-        public static readonly Font BodyFont = new("Segoe UI", 10F, FontStyle.Regular);
-        public static readonly Font BodyBoldFont = new("Segoe UI", 10F, FontStyle.Bold);
-        public static readonly Font SmallFont = new("Segoe UI", 9F, FontStyle.Regular);
+        public static readonly Font BodyFont = AppTheme.FontRegular;
+        public static readonly Font BodyBoldFont = AppTheme.FontBold;
+        public static readonly Font SmallFont = AppTheme.FontSmall;
 
         // Chip trạng thái (dạng viên thuốc)
         // 1. Đã thanh toán (Paid)

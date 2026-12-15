@@ -52,12 +52,12 @@ namespace GUI.Forms.HumanResource
         {
             _scopeFactory = scopeFactory;
 
-            Text = "Quản lý chấm công - Tech Store POS";
+            Text = "Quản lý Chấm công & Ca làm việc";
             Font = new Font("Segoe UI", 10F);
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(S(1150), S(700));
-            MinimumSize = new Size(S(950), S(580));
-            BackColor = Color.FromArgb(243, 244, 246);
+            ClientSize = new Size(this.S(1200), this.S(720));
+            MinimumSize = new Size(this.S(1000), this.S(600));
+            BackColor = AppTheme.Background;
 
             BuildUi();
             InitClock();
@@ -89,226 +89,336 @@ namespace GUI.Forms.HumanResource
 
         private void BuildUi()
         {
-            // 1. Header
-            var pnlHeader = new Panel
+            var page = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(65),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), 0, S(20), 0)
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 3,
+                Padding = new Padding(S(24), S(16), S(24), S(22)),
+                BackColor = AppTheme.Background
             };
+            page.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(78)));   // Header
+            page.RowStyles.Add(new RowStyle(SizeType.Absolute, S(105)));  // Quick Check-in & KPI
+            page.RowStyles.Add(new RowStyle(SizeType.Percent, 100));      // Grid Card
 
-            var lblTitle = new Label
+            // 1. Header (Kho style)
+            var header = new TableLayoutPanel
             {
-                Text = "QUẢN LÝ CHẤM CÔNG & CA LÀM VIỆC",
-                Font = new Font("Segoe UI", 13F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(15, 15, 60),
-                Dock = DockStyle.Left,
-                TextAlign = ContentAlignment.MiddleLeft,
-                AutoSize = true,
-                UseMnemonic = false
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
             };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(280)));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            var pnlHeaderRight = new FlowLayoutPanel
+            var titles = new TableLayoutPanel
             {
-                Dock = DockStyle.Right,
-                FlowDirection = FlowDirection.RightToLeft,
-                WrapContents = false,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                Padding = new Padding(0, S(14), 0, 0)
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty
             };
+            titles.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(46)));
+            titles.RowStyles.Add(new RowStyle(SizeType.Absolute, S(26)));
+            titles.Controls.Add(UiKit.MakeLabel("Quản lý chấm công & ca làm việc", new Font("Segoe UI Semibold", 17F),
+                AppTheme.TextDark, ContentAlignment.BottomLeft), 0, 0);
+            titles.Controls.Add(UiKit.MakeLabel("Theo dõi lịch sử vào/ra, điểm danh và tổng hợp công của nhân viên",
+                new Font("Segoe UI", 9.5F), AppTheme.TextMuted, ContentAlignment.TopLeft), 0, 1);
 
-            _btnExportPdf.Text = "Xuất PDF";
-            _btnExportPdf.Size = new Size(S(95), S(34));
-            _btnExportPdf.Margin = new Padding(S(6), 0, 0, 0);
-            _btnExportPdf.PrimaryColor = Color.FromArgb(220, 38, 38);
-            _btnExportPdf.TextColor = Color.White;
-            _btnExportPdf.Click += (_, _) => ExportPdf();
-
-            _btnExportExcel.Text = "Xuất Excel";
-            _btnExportExcel.Size = new Size(S(100), S(34));
-            _btnExportExcel.Margin = new Padding(S(6), 0, 0, 0);
-            _btnExportExcel.PrimaryColor = Color.FromArgb(16, 124, 65);
-            _btnExportExcel.TextColor = Color.White;
-            _btnExportExcel.Click += (_, _) => ExportExcel();
-
-            pnlHeaderRight.Controls.Add(_btnExportPdf);
-            pnlHeaderRight.Controls.Add(_btnExportExcel);
-
-            pnlHeader.Controls.AddRange(new Control[] { pnlHeaderRight, lblTitle });
-
-            // 2. Quick Action & KPI Panel
-            var pnlTopDashboard = new Panel
+            var topActions = new TableLayoutPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(125),
-                BackColor = Color.FromArgb(243, 244, 246),
-                Padding = new Padding(S(20), S(12), S(20), S(10))
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(24), 0, S(4))
             };
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            topActions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            topActions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            UiKit.ConfigButton(_btnExportExcel, "Xuất Excel", ReaLTaiizor.Util.HopeButtonType.Success,
+                (_, _) => ExportExcel(), this);
+            UiKit.ConfigButton(_btnExportPdf, "Xuất PDF", ReaLTaiizor.Util.HopeButtonType.Danger,
+                (_, _) => ExportPdf(), this);
+
+            topActions.Controls.Add(_btnExportExcel, 0, 0);
+            topActions.Controls.Add(_btnExportPdf, 1, 0);
+
+            header.Controls.Add(titles, 0, 0);
+            header.Controls.Add(topActions, 1, 0);
+
+            // 2. Quick Check-in & KPI Dashboard (Kho RoundedPanel)
+            var pnlTopDashboard = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Background,
+                Margin = new Padding(0, 0, 0, S(14))
+            };
+            pnlTopDashboard.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, S(510)));
+            pnlTopDashboard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            pnlTopDashboard.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
             // Card Chấm công nhanh bên trái
             var pnlQuick = new RoundedPanel
             {
-                Radius = S(10),
-                BackColor = Color.White,
-                Location = new Point(S(20), S(10)),
-                Size = new Size(S(480), S(105)),
-                Padding = new Padding(S(15), S(10), S(15), S(10))
+                Radius = S(14),
+                BackColor = AppTheme.Surface,
+                Dock = DockStyle.Fill,
+                Padding = new Padding(S(16), S(10), S(16), S(10)),
+                Margin = new Padding(0, 0, S(14), 0)
             };
+            var quickTable = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            quickTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            quickTable.RowStyles.Add(new RowStyle(SizeType.Absolute, S(28)));
+            quickTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            var quickHeader = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 2,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            quickHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+            quickHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+            quickHeader.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
             var lblQuickTitle = new Label
             {
                 Text = "CHẤM CÔNG NHANH HÔM NAY",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(30, 41, 59),
-                Location = new Point(S(15), S(10)),
-                AutoSize = true
+                Font = new Font("Segoe UI Semibold", 9F),
+                ForeColor = AppTheme.TextDark,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             _lblClock.Font = new Font("Segoe UI Semibold", 9.5F);
-            _lblClock.ForeColor = Color.FromArgb(0, 112, 243);
-            _lblClock.Location = new Point(S(230), S(10));
+            _lblClock.ForeColor = AppTheme.Primary;
+            _lblClock.Dock = DockStyle.Fill;
+            _lblClock.TextAlign = ContentAlignment.MiddleRight;
             _lblClock.Text = DateTime.Now.ToString("HH:mm:ss - dd/MM/yyyy");
-            _lblClock.AutoSize = true;
+
+            quickHeader.Controls.Add(lblQuickTitle, 0, 0);
+            quickHeader.Controls.Add(_lblClock, 1, 0);
+
+            var quickControls = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 3,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty,
+                Padding = new Padding(0, S(4), 0, 0)
+            };
+            quickControls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 46));
+            quickControls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
+            quickControls.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 27));
+            quickControls.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
             _cboQuickEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboQuickEmployee.Size = new Size(S(230), S(30));
-            _cboQuickEmployee.Location = new Point(S(15), S(45));
+            _cboQuickEmployee.Font = new Font("Segoe UI", 9.5F);
+            _cboQuickEmployee.Dock = DockStyle.Fill;
+            _cboQuickEmployee.Margin = new Padding(0, S(3), S(6), 0);
 
-            _btnCheckIn.Text = "Check-in (Vào)";
-            _btnCheckIn.Size = new Size(S(110), S(34));
-            _btnCheckIn.Location = new Point(S(255), S(43));
-            _btnCheckIn.PrimaryColor = Color.FromArgb(22, 163, 74);
-            _btnCheckIn.TextColor = Color.White;
-            _btnCheckIn.Click += async (_, _) => await DoCheckInAsync();
+            UiKit.ConfigButton(_btnCheckIn, "Vào ca", ReaLTaiizor.Util.HopeButtonType.Success,
+                async (_, _) => await DoCheckInAsync(), this);
+            UiKit.ConfigButton(_btnCheckOut, "Tan ca", ReaLTaiizor.Util.HopeButtonType.Warning,
+                async (_, _) => await DoCheckOutAsync(), this);
 
-            _btnCheckOut.Text = "Check-out (Ra)";
-            _btnCheckOut.Size = new Size(S(110), S(34));
-            _btnCheckOut.Location = new Point(S(370), S(43));
-            _btnCheckOut.PrimaryColor = Color.FromArgb(234, 88, 12);
-            _btnCheckOut.TextColor = Color.White;
-            _btnCheckOut.Click += async (_, _) => await DoCheckOutAsync();
+            quickControls.Controls.Add(_cboQuickEmployee, 0, 0);
+            quickControls.Controls.Add(_btnCheckIn, 1, 0);
+            quickControls.Controls.Add(_btnCheckOut, 2, 0);
 
-            pnlQuick.Controls.Add(lblQuickTitle);
-            pnlQuick.Controls.Add(_lblClock);
-            pnlQuick.Controls.Add(_cboQuickEmployee);
-            pnlQuick.Controls.Add(_btnCheckIn);
-            pnlQuick.Controls.Add(_btnCheckOut);
+            quickTable.Controls.Add(quickHeader, 0, 0);
+            quickTable.Controls.Add(quickControls, 0, 1);
+            pnlQuick.Controls.Add(quickTable);
 
-            // 4 Thẻ KPI bên phải
-            int kpiX = S(515);
-            int kpiW = S(140);
-            int kpiH = S(105);
-            int kpiGap = S(12);
-
-            pnlTopDashboard.Controls.Add(pnlQuick);
-            pnlTopDashboard.Controls.Add(CreateKpiCard("Tổng công", _lblKpiTotal, Color.FromArgb(59, 130, 246), kpiX, S(10), kpiW, kpiH));
-            pnlTopDashboard.Controls.Add(CreateKpiCard("Đúng giờ", _lblKpiPresent, Color.FromArgb(22, 163, 74), kpiX + (kpiW + kpiGap), S(10), kpiW, kpiH));
-            pnlTopDashboard.Controls.Add(CreateKpiCard("Đi muộn", _lblKpiLate, Color.FromArgb(234, 88, 12), kpiX + (kpiW + kpiGap) * 2, S(10), kpiW, kpiH));
-            pnlTopDashboard.Controls.Add(CreateKpiCard("Tăng ca", _lblKpiOvertime, Color.FromArgb(147, 51, 234), kpiX + (kpiW + kpiGap) * 3, S(10), kpiW, kpiH));
-
-            // 3. Filter Bar
-            var pnlFilter = new Panel
+            // Card 4 KPI bên phải
+            var pnlKpi = new RoundedPanel
             {
-                Dock = DockStyle.Top,
-                Height = S(55),
-                BackColor = Color.White,
-                Padding = new Padding(S(20), S(10), S(20), S(10))
+                Radius = S(14),
+                BackColor = AppTheme.Surface,
+                Dock = DockStyle.Fill,
+                Padding = new Padding(S(14), S(6), S(14), S(6)),
+                Margin = Padding.Empty
+            };
+            var kpiTable = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 4,
+                RowCount = 1,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            for (int i = 0; i < 4; i++) kpiTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25f));
+            kpiTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            kpiTable.Controls.Add(CreateKpiItem("TỔNG CÔNG", _lblKpiTotal, Color.FromArgb(59, 130, 246)), 0, 0);
+            kpiTable.Controls.Add(CreateKpiItem("ĐÚNG GIỜ", _lblKpiPresent, Color.FromArgb(22, 163, 74)), 1, 0);
+            kpiTable.Controls.Add(CreateKpiItem("ĐI MUỘN", _lblKpiLate, Color.FromArgb(234, 88, 12)), 2, 0);
+            kpiTable.Controls.Add(CreateKpiItem("TĂNG CA", _lblKpiOvertime, Color.FromArgb(147, 51, 234)), 3, 0);
+            pnlKpi.Controls.Add(kpiTable);
+
+            pnlTopDashboard.Controls.Add(pnlQuick, 0, 0);
+            pnlTopDashboard.Controls.Add(pnlKpi, 1, 0);
+
+            // 3. Grid Card (Kho RoundedPanel)
+            var gridCard = new RoundedPanel
+            {
+                Radius = S(14),
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Padding = new Padding(S(18)),
+                Margin = Padding.Empty
             };
 
-            var lblFrom = new Label { Text = "Từ:", AutoSize = true, Location = new Point(S(20), S(16)), ForeColor = Color.FromArgb(75, 85, 99) };
-            _dtpFrom.Format = DateTimePickerFormat.Short;
-            _dtpFrom.Size = new Size(S(105), S(28));
-            _dtpFrom.Location = new Point(S(50), S(12));
-            _dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var gridTable = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                RowCount = 2,
+                BackColor = AppTheme.Surface,
+                Margin = Padding.Empty
+            };
+            gridTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            gridTable.RowStyles.Add(new RowStyle(SizeType.Absolute, S(52)));  // Filter
+            gridTable.RowStyles.Add(new RowStyle(SizeType.Percent, 100));     // Grid
 
-            var lblTo = new Label { Text = "Đến:", AutoSize = true, Location = new Point(S(165), S(16)), ForeColor = Color.FromArgb(75, 85, 99) };
+            // Filter Bar
+            var filterFlow = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false,
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(0, 0, 0, S(8)),
+                Padding = new Padding(0, S(2), 0, 0)
+            };
+
+            var lblFrom = new Label
+            {
+                Text = "Từ:",
+                AutoSize = true,
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = AppTheme.TextMuted,
+                Margin = new Padding(0, S(8), S(4), 0)
+            };
+            _dtpFrom.Format = DateTimePickerFormat.Short;
+            _dtpFrom.Font = new Font("Segoe UI", 9.5F);
+            _dtpFrom.Size = new Size(S(110), S(32));
+            _dtpFrom.Value = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            _dtpFrom.Margin = new Padding(0, S(4), S(12), 0);
+
+            var lblTo = new Label
+            {
+                Text = "Đến:",
+                AutoSize = true,
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = AppTheme.TextMuted,
+                Margin = new Padding(0, S(8), S(4), 0)
+            };
             _dtpTo.Format = DateTimePickerFormat.Short;
-            _dtpTo.Size = new Size(S(105), S(28));
-            _dtpTo.Location = new Point(S(205), S(12));
+            _dtpTo.Font = new Font("Segoe UI", 9.5F);
+            _dtpTo.Size = new Size(S(110), S(32));
             _dtpTo.Value = DateTime.Today;
+            _dtpTo.Margin = new Padding(0, S(4), S(12), 0);
 
             _cboFilterEmployee.DropDownStyle = ComboBoxStyle.DropDownList;
-            _cboFilterEmployee.Size = new Size(S(180), S(28));
-            _cboFilterEmployee.Location = new Point(S(325), S(12));
+            _cboFilterEmployee.Font = new Font("Segoe UI", 9.5F);
+            _cboFilterEmployee.Size = new Size(S(190), S(32));
+            _cboFilterEmployee.Margin = new Padding(0, S(4), S(12), 0);
 
             _chkAbnormalOnly.Text = "Chỉ xem bất thường";
+            _chkAbnormalOnly.Font = new Font("Segoe UI", 9F);
             _chkAbnormalOnly.AutoSize = true;
-            _chkAbnormalOnly.Location = new Point(S(515), S(15));
             _chkAbnormalOnly.ForeColor = Color.FromArgb(220, 38, 38);
+            _chkAbnormalOnly.Margin = new Padding(0, S(8), S(14), 0);
 
             _btnFilter.Text = "Lọc dữ liệu";
-            _btnFilter.Size = new Size(S(95), S(32));
-            _btnFilter.Location = new Point(S(665), S(10));
+            _btnFilter.Size = new Size(S(115), S(34));
+            _btnFilter.Font = new Font("Segoe UI Semibold", 9F);
+            _btnFilter.Margin = new Padding(0, S(3), S(6), 0);
             _btnFilter.PrimaryColor = Color.FromArgb(0, 112, 243);
             _btnFilter.TextColor = Color.White;
             _btnFilter.Click += async (_, _) => await LoadHistoryAsync();
 
             _btnAdjust.Text = "Điều chỉnh công";
-            _btnAdjust.Size = new Size(S(125), S(32));
-            _btnAdjust.Location = new Point(S(770), S(10));
+            _btnAdjust.Size = new Size(S(135), S(34));
+            _btnAdjust.Font = new Font("Segoe UI Semibold", 9F);
+            _btnAdjust.Margin = new Padding(0, S(3), 0, 0);
             _btnAdjust.PrimaryColor = Color.FromArgb(75, 85, 99);
             _btnAdjust.TextColor = Color.White;
             _btnAdjust.Click += async (_, _) => await AdjustRecordAsync();
 
-            pnlFilter.Controls.Add(lblFrom);
-            pnlFilter.Controls.Add(_dtpFrom);
-            pnlFilter.Controls.Add(lblTo);
-            pnlFilter.Controls.Add(_dtpTo);
-            pnlFilter.Controls.Add(_cboFilterEmployee);
-            pnlFilter.Controls.Add(_chkAbnormalOnly);
-            pnlFilter.Controls.Add(_btnFilter);
-            pnlFilter.Controls.Add(_btnAdjust);
+            filterFlow.Controls.AddRange(new Control[] { lblFrom, _dtpFrom, lblTo, _dtpTo, _cboFilterEmployee, _chkAbnormalOnly, _btnFilter, _btnAdjust });
 
-            // 4. DataGridView
-            var pnlGrid = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Padding = new Padding(S(20), S(10), S(20), S(15)),
-                BackColor = Color.FromArgb(243, 244, 246)
-            };
-
-            UiKit.StyleGrid(_grid, this, 38);
+            // Grid
+            UiKit.StyleGrid(_grid, this, 40);
             _grid.AllowUserToResizeColumns = true;
             ConfigureGridColumns();
-            pnlGrid.Controls.Add(_grid);
 
-            Controls.Add(pnlGrid);
-            Controls.Add(pnlFilter);
-            Controls.Add(pnlTopDashboard);
-            Controls.Add(pnlHeader);
+            gridTable.Controls.Add(filterFlow, 0, 0);
+            gridTable.Controls.Add(_grid, 0, 1);
+            gridCard.Controls.Add(gridTable);
+
+            page.Controls.Add(header, 0, 0);
+            page.Controls.Add(pnlTopDashboard, 0, 1);
+            page.Controls.Add(gridCard, 0, 2);
+            Controls.Add(page);
         }
 
-        private Panel CreateKpiCard(string title, Label lblVal, Color themeColor, int x, int y, int w, int h)
+        private Control CreateKpiItem(string title, Label lblVal, Color themeColor)
         {
-            var card = new RoundedPanel
+            var pnl = new Panel
             {
-                Radius = S(10),
-                BackColor = Color.White,
-                Location = new Point(x, y),
-                Size = new Size(w, h),
-                Padding = new Padding(S(12))
+                Dock = DockStyle.Fill,
+                BackColor = AppTheme.Surface,
+                Margin = new Padding(S(4), S(2), S(4), S(2)),
+                Padding = new Padding(S(10), S(4), S(4), S(4))
+            };
+            pnl.Paint += (s, e) =>
+            {
+                using var b = new SolidBrush(themeColor);
+                e.Graphics.FillRectangle(b, 0, S(4), S(4), pnl.Height - S(8));
             };
 
             var lblT = new Label
             {
-                Text = title.ToUpper(),
-                Font = new Font("Segoe UI", 8F, FontStyle.Bold),
-                ForeColor = Color.FromArgb(120, 130, 150),
+                Text = title,
+                Font = new Font("Segoe UI Semibold", 8F),
+                ForeColor = AppTheme.TextMuted,
                 Dock = DockStyle.Top,
-                Height = S(20)
+                Height = S(20),
+                TextAlign = ContentAlignment.BottomLeft
             };
 
             lblVal.Text = "0";
-            lblVal.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
+            lblVal.Font = new Font("Segoe UI", 15F, FontStyle.Bold);
             lblVal.ForeColor = themeColor;
             lblVal.Dock = DockStyle.Fill;
             lblVal.TextAlign = ContentAlignment.MiddleLeft;
 
-            card.Controls.Add(lblVal);
-            card.Controls.Add(lblT);
-            return card;
+            pnl.Controls.Add(lblVal);
+            pnl.Controls.Add(lblT);
+            return pnl;
         }
 
         private void ConfigureGridColumns()

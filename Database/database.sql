@@ -76,6 +76,17 @@ CREATE TABLE Products (
     CONSTRAINT FK_Products_Brands FOREIGN KEY (BrandId) REFERENCES Brands(Id)
 );
 
+-- Bảng ProductSpecifications (Thông số kỹ thuật sản phẩm: Socket, DDR4/DDR5, Công suất...)
+CREATE TABLE ProductSpecifications (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    ProductId INT NOT NULL,
+    Name NVARCHAR(100) NOT NULL,
+    Value NVARCHAR(300) NOT NULL,
+    Ordering INT NOT NULL DEFAULT 0,
+    CONSTRAINT FK_ProductSpecifications_Products FOREIGN KEY (ProductId) REFERENCES Products(Id) ON DELETE CASCADE
+);
+CREATE INDEX IX_ProductSpecifications_ProductId ON ProductSpecifications(ProductId, Ordering);
+
 -- Bảng Suppliers (Nhà cung cấp)
 CREATE TABLE Suppliers (
     Id INT IDENTITY(1,1) PRIMARY KEY,
@@ -196,51 +207,66 @@ GO
 -- 2. CHÈN DỮ LIỆU MẪU (MOCK DATA)
 -- ==========================================
 
--- Thêm Quyền
-INSERT INTO Roles (Name) VALUES (N'Admin'), (N'Quản lý'), (N'Nhân viên bán hàng'), (N'Nhân viên kho');
+-- Thêm Quyền (không tạo trùng khi chạy lại script)
+IF NOT EXISTS (SELECT 1 FROM Roles WHERE Name = N'Admin') INSERT INTO Roles (Name) VALUES (N'Admin');
+IF NOT EXISTS (SELECT 1 FROM Roles WHERE Name = N'Quản lý') INSERT INTO Roles (Name) VALUES (N'Quản lý');
+IF NOT EXISTS (SELECT 1 FROM Roles WHERE Name = N'Nhân viên bán hàng') INSERT INTO Roles (Name) VALUES (N'Nhân viên bán hàng');
+IF NOT EXISTS (SELECT 1 FROM Roles WHERE Name = N'Nhân viên kho') INSERT INTO Roles (Name) VALUES (N'Nhân viên kho');
 
--- Thêm Tài khoản
-INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES 
-('admin', '123456', N'Quản trị viên', 1, 0),
-('quanly1', '123456', N'Trần Văn Quản', 2, 0),
-('banhang1', '123456', N'Nguyễn Thị Bán', 3, 0),
-('banhang2', '123456', N'Lê Bán Hàng', 3, 0),
-('kho1', '123456', N'Phạm Văn Kho', 4, 0),
-('banhang3', '123456', N'Phạm Hoàng Long', 3, 0),
-('banhang4', '123456', N'Đỗ Thị Mai', 3, 0),
-('kho2', '123456', N'Vũ Ngọc Tuấn', 4, 0),
-('kho3', '123456', N'Bùi Thanh Sơn', 4, 1);
+-- Thêm Tài khoản (không tạo trùng khi chạy lại script)
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'admin') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('admin', '123456', N'Quản trị viên', 1, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'quanly1') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('quanly1', '123456', N'Trần Văn Quản', 2, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'banhang1') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('banhang1', '123456', N'Nguyễn Thị Bán', 3, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'banhang2') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('banhang2', '123456', N'Lê Bán Hàng', 3, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'kho1') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('kho1', '123456', N'Phạm Văn Kho', 4, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'banhang3') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('banhang3', '123456', N'Phạm Hoàng Long', 3, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'banhang4') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('banhang4', '123456', N'Đỗ Thị Mai', 3, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'kho2') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('kho2', '123456', N'Vũ Ngọc Tuấn', 4, 0);
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Username = 'kho3') INSERT INTO Users (Username, PasswordHash, FullName, RoleId, Status) VALUES ('kho3', '123456', N'Bùi Thanh Sơn', 4, 1);
 
--- Thêm Danh mục
-INSERT INTO Categories (Name) VALUES 
-(N'Chuột máy tính'), (N'Bàn phím'), (N'Tai nghe'), (N'Màn hình'), (N'Lót chuột'),
-(N'Linh kiện PC (RAM, Ổ cứng)'), (N'Vỏ Case & Tản nhiệt'), (N'Balo & Túi chống sốc'), 
-(N'Webcam & Microphone'), (N'Ghế & Bàn Gaming');
+-- Thêm Danh mục (chạy lại script sẽ không tạo danh mục trùng)
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Chuột máy tính') INSERT INTO Categories (Name) VALUES (N'Chuột máy tính');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Bàn phím') INSERT INTO Categories (Name) VALUES (N'Bàn phím');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Tai nghe') INSERT INTO Categories (Name) VALUES (N'Tai nghe');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Màn hình') INSERT INTO Categories (Name) VALUES (N'Màn hình');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Lót chuột') INSERT INTO Categories (Name) VALUES (N'Lót chuột');
+-- RAM/Ổ cứng và Vỏ case/Tản nhiệt do seed_web_linhkien.sql tạo (danh mục chi tiết hơn)
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Balo & Túi chống sốc') INSERT INTO Categories (Name) VALUES (N'Balo & Túi chống sốc');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Webcam & Microphone') INSERT INTO Categories (Name) VALUES (N'Webcam & Microphone');
+IF NOT EXISTS (SELECT 1 FROM Categories WHERE Name = N'Ghế & Bàn Gaming') INSERT INTO Categories (Name) VALUES (N'Ghế & Bàn Gaming');
 
--- Thêm Thương hiệu
-INSERT INTO Brands (Name) VALUES
-(N'Logitech'), (N'Razer'), (N'Akko'), (N'DareU'), (N'HyperX'), (N'Sony'),
-(N'LG'), (N'Corsair'), (N'Samsung'), (N'Targus'), (N'DXRacer');
+-- Thêm Thương hiệu (không tạo trùng khi chạy lại script)
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Logitech') INSERT INTO Brands (Name) VALUES (N'Logitech');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Razer') INSERT INTO Brands (Name) VALUES (N'Razer');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Akko') INSERT INTO Brands (Name) VALUES (N'Akko');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'DareU') INSERT INTO Brands (Name) VALUES (N'DareU');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'HyperX') INSERT INTO Brands (Name) VALUES (N'HyperX');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Sony') INSERT INTO Brands (Name) VALUES (N'Sony');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'LG') INSERT INTO Brands (Name) VALUES (N'LG');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Corsair') INSERT INTO Brands (Name) VALUES (N'Corsair');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Samsung') INSERT INTO Brands (Name) VALUES (N'Samsung');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Targus') INSERT INTO Brands (Name) VALUES (N'Targus');
+IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'DXRacer') INSERT INTO Brands (Name) VALUES (N'DXRacer');
 
--- Thêm Sản phẩm
-INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES 
-(N'Chuột Logitech G102', '880123456789', 390000, 50, 'g102.jpg', 1),
-(N'Chuột Razer DeathAdder Essential', '880123456790', 550000, 30, 'razer_da.jpg', 1),
-(N'Bàn phím cơ Akko 3087', '880123456791', 1200000, 20, 'akko3087.jpg', 2),
-(N'Bàn phím DareU EK810', '880123456792', 600000, 45, 'dareu.jpg', 2),
-(N'Tai nghe HyperX Cloud II', '880123456793', 1800000, 15, 'hyperx.jpg', 3),
-(N'Tai nghe Sony WH-1000XM4', '880123456794', 6500000, 10, 'sony.jpg', 3),
-(N'Màn hình LG 24MP60G', '880123456795', 3200000, 25, 'lg24.jpg', 4),
-(N'Lót chuột Corsair MM300', '880123456796', 350000, 100, 'corsair.jpg', 5),
-(N'Chuột không dây Logitech MX Master 3S', '880123456801', 2500000, 15, 'mxmaster3s.jpg', 1),
-(N'RAM Corsair Vengeance RGB Pro 16GB (2x8GB)', '880123456809', 1450000, 50, 'ram_corsair.jpg', 6),
-(N'Ổ cứng SSD Samsung 980 PRO 1TB PCIe 4.0', '880123456810', 2300000, 40, 'ssd_ss.jpg', 6),
-(N'Balo Laptop Targus 15.6 inch', '880123456815', 750000, 60, 'balo.jpg', 8),
-(N'Ghế Gaming DXRacer Master Series', '880123456818', 8500000, 5, 'dxracer.jpg', 10);
+-- Thêm Sản phẩm (không tạo trùng khi chạy lại script)
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456789') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Logitech G102', '880123456789', 390000, 50, 'g102.jpg', 1);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456790') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Razer DeathAdder Essential', '880123456790', 550000, 30, 'razer_da.jpg', 1);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456791') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím cơ Akko 3087', '880123456791', 1200000, 20, 'akko3087.jpg', 2);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456792') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím DareU EK810', '880123456792', 600000, 45, 'dareu.jpg', 2);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456793') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe HyperX Cloud II', '880123456793', 1800000, 15, 'hyperx.jpg', 3);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456794') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe Sony WH-1000XM4', '880123456794', 6500000, 10, 'sony.jpg', 3);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456795') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Màn hình LG 24MP60G', '880123456795', 3200000, 25, 'lg24.jpg', 4);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456796') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Lót chuột Corsair MM300', '880123456796', 350000, 100, 'corsair.jpg', 5);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456801') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột không dây Logitech MX Master 3S', '880123456801', 2500000, 15, 'mxmaster3s.jpg', 1);
+-- RAM/SSD có trong seed_web_linhkien.sql với danh mục riêng, không seed lại ở đây
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456815') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Balo Laptop Targus 15.6 inch', '880123456815', 750000, 60, 'balo.jpg', 8);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456818') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Ghế Gaming DXRacer Master Series', '880123456818', 8500000, 5, 'dxracer.jpg', 10);
 
--- Gán BrandId cho sản phẩm 
-UPDATE p SET BrandId = b.Id
-FROM Products p JOIN Brands b ON p.Name LIKE N'%' + b.Name + N'%';
+-- Gán BrandId cho sản phẩm (luôn lấy Id nhỏ nhất nếu tên thương hiệu bị trùng)
+UPDATE p SET BrandId = b.MinId
+FROM Products p
+JOIN (SELECT Name, MIN(Id) MinId FROM Brands GROUP BY Name) b
+  ON p.Name LIKE N'%' + b.Name + N'%';
 
 -- Thêm Nhà cung cấp
 INSERT INTO Suppliers (Name, Phone, Address) VALUES 

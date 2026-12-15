@@ -14,6 +14,21 @@ namespace GUI.Forms.Auth
         {
             InitializeComponent();
 
+            void CenterCard()
+            {
+                pnlCard.Location = new Point(
+                    Math.Max(0, (ClientSize.Width - pnlCard.Width) / 2),
+                    Math.Max(0, (ClientSize.Height - pnlCard.Height) / 2)
+                );
+            }
+            CenterCard();
+            Resize += (s, e) => CenterCard();
+            pnlCard.Paint += (s, e) =>
+            {
+                using var pen = new Pen(Color.FromArgb(220, 226, 238), 1);
+                e.Graphics.DrawRectangle(pen, 0, 0, pnlCard.Width - 1, pnlCard.Height - 1);
+            };
+
             // Đảm bảo sự kiện luôn được nối dù Designer đã nối hay chưa:
             // gỡ trước rồi nối lại nên không bao giờ bị gọi hai lần.
             btnLogin.Click -= btnLogin_Click;

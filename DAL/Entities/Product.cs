@@ -29,5 +29,8 @@ namespace DAL.Entities
         public int? BrandId { get; set; }
         [ForeignKey("BrandId")]
         public Brand? Brand { get; set; }
+
+        // Thông số kỹ thuật (Socket, DDR4/DDR5, Công suất PSU...)
+        public ICollection<ProductSpecification>? Specifications { get; set; }
     }
 }

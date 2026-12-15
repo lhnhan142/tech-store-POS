@@ -19,6 +19,7 @@ namespace DAL.Context
         public DbSet<Category> Categories { get; set; }
         public DbSet<Brand> Brands { get; set; }
         public DbSet<Product> Products { get; set; }
+        public DbSet<ProductSpecification> ProductSpecifications { get; set; }
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<InventoryReceipt> InventoryReceipts { get; set; }
         public DbSet<InventoryReceiptDetail> InventoryReceiptDetails { get; set; }
@@ -74,6 +75,12 @@ namespace DAL.Context
                 .WithMany(b => b.Products)
                 .HasForeignKey(p => p.BrandId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProductSpecification>()
+                .HasOne(s => s.Product)
+                .WithMany(p => p.Specifications)
+                .HasForeignKey(s => s.ProductId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // Cấu hình Relationship tránh lỗi vòng lặp cascade delete
             modelBuilder.Entity<Order>()

@@ -71,6 +71,7 @@ namespace GUI
                     services.AddScoped<IPayrollService, PayrollService>();
                     services.AddScoped<IDashboardService, DashboardService>();
                     services.AddScoped<IReportExportService, ReportExportService>();
+                    services.AddScoped<IBuildPcService, BuildPcService>();
                     services.AddSingleton<UserSession>();
                     services.AddSingleton<ICurrentUserService>(sp => sp.GetRequiredService<UserSession>());
                     services.AddSingleton(new ProductImageSettings
@@ -106,6 +107,7 @@ namespace GUI
                     services.AddTransient<GUI.Forms.HumanResource.PayrollManagementForm>();
                     services.AddTransient<GUI.Forms.Dashboard.DashboardForm>();
                     services.AddTransient<GUI.Forms.Reports.ReportManagementForm>();
+                    services.AddTransient<GUI.Forms.Sales.BuildPcForm>();
                 })
                 .Build();
 

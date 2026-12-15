@@ -48,6 +48,7 @@ namespace BLL.Extensions
             services.AddScoped<IPayrollService, PayrollService>();
             services.AddScoped<IDashboardService, DashboardService>();
             services.AddScoped<IReportExportService, ReportExportService>();
+            services.AddScoped<IBuildPcService, BuildPcService>();
 
             return services;
         }
