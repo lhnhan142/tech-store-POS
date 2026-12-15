@@ -1,4 +1,4 @@
-﻿-- ==========================================
+-- ==========================================
 -- TẠO CƠ SỞ DỮ LIỆU
 -- ==========================================
 CREATE DATABASE PhuKienMayTinhDB;
@@ -280,7 +280,7 @@ INSERT INTO Customers (Name, Phone, RewardPoints) VALUES
 (N'Nguyễn Văn A', '0901000001', 150),
 (N'Trần Thị B', '0901000002', 50),
 (N'Đinh Công Thành', '0912345671', 1200),
-(N'Khách Lẻ (Vãng lai)', '0000000000', 0),
+(N'Khách lẻ', '0000000000', 0),
 (N'Trịnh Công Sơn', '0912345677', 1500);
 
 -- Thêm Phiếu nhập kho (Receipts)

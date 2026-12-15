@@ -426,7 +426,7 @@ namespace GUI.Forms.InvoiceAndReturn
                 ? Color.FromArgb(219, 234, 254)
                 : Color.FromArgb(254, 202, 202);
 
-            _lblCustomerInfo.Text = $"Khách hàng: {_invoice.CustomerName ?? "Khách vãng lai"}\n" +
+            _lblCustomerInfo.Text = $"Khách hàng: {_invoice.CustomerName ?? "Khách lẻ"}\n" +
                                    $"SĐT: {_invoice.CustomerPhone ?? "—"}\n" +
                                    $"Ngày lập: {_invoice.CreatedAt:dd/MM/yyyy HH:mm}";
 

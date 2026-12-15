@@ -494,7 +494,7 @@ namespace GUI.Forms.InvoiceAndReturn
                 Id = x.Id,
                 InvoiceNo = x.InvoiceNo,
                 CreatedAt = x.CreatedAt,
-                CustomerName = string.IsNullOrEmpty(x.CustomerName) ? "Khách vãng lai" : $"{x.CustomerName} ({x.CustomerPhone})",
+                CustomerName = string.IsNullOrEmpty(x.CustomerName) ? "Khách lẻ" : $"{x.CustomerName} ({x.CustomerPhone})",
                 TotalAmount = x.TotalAmount.ToString("N0") + "đ",
                 PaymentSummary = x.PaymentSummary,
                 StatusRaw = x.Status.ToString(),
