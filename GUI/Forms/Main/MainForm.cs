@@ -36,6 +36,7 @@ namespace GUI.Forms.Main
         public MainForm(IServiceProvider sp) : this()
         {
             _sp = sp;
+            WindowState = FormWindowState.Maximized;
 
             // ===== Danh sách màn hình (sửa/thêm ở đây) =====
             _pages.AddRange(new[]

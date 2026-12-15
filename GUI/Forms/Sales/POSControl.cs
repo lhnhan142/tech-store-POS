@@ -512,7 +512,7 @@ namespace GUI.Forms.Sales
 
             lblCustomerName = new Label
             {
-                Text = "Khách lẻ (Vãng lai)",
+                Text = "Khách lẻ",
                 Font = new Font("Segoe UI Semibold", 9.5F),
                 ForeColor = Color.FromArgb(15, 23, 42),
                 Dock = DockStyle.Top,
@@ -585,7 +585,7 @@ namespace GUI.Forms.Sales
             }
             else
             {
-                lblCustomerName.Text = "Khách lẻ (Vãng lai)";
+                lblCustomerName.Text = "Khách lẻ";
                 lblCustomerInfo.Text = "Nhấp để tìm kiếm hoặc thêm khách tích điểm";
                 lblCustomerName.ForeColor = Color.FromArgb(15, 23, 42);
                 btnSelectCustomer.Text = "🔍 Chọn";
@@ -637,7 +637,7 @@ namespace GUI.Forms.Sales
 
             string invoiceNo = "";
             int earnedPoints = 0;
-            string customerDisplayName = _selectedCustomer?.Name ?? "Khách lẻ (Vãng lai)";
+            string customerDisplayName = _selectedCustomer?.Name ?? "Khách lẻ";
 
             try
             {
@@ -684,7 +684,7 @@ namespace GUI.Forms.Sales
                         ));
                     }
 
-                    int customerId = _selectedCustomer?.Id ?? 4; // 4 là Khách Lẻ (Vãng lai) trong CSDL
+                    int customerId = _selectedCustomer?.Id ?? 4; // 4 là Khách lẻ trong CSDL
 
                     var dto = new CreateSaleInvoiceDto(
                         CustomerId: customerId,

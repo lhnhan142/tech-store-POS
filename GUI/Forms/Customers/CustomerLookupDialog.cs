@@ -296,7 +296,7 @@ namespace GUI.Forms.Customers
 
             btnWalkIn = new Button
             {
-                Text = "👤 Khách vãng lai",
+                Text = "👤 Khách lẻ",
                 Font = new Font("Segoe UI Semibold", 9F),
                 ForeColor = TextDark,
                 BackColor = Color.FromArgb(241, 245, 249),

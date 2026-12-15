@@ -52,7 +52,7 @@ namespace DAL.Seed
             var c7 = await GetOrCreateCustomerAsync(context, "Trịnh Công Sơn", "0912345677");
             var c8 = await GetOrCreateCustomerAsync(context, "Nguyễn Văn A", "0901000001");
             var c9 = await GetOrCreateCustomerAsync(context, "Trần Thị B", "0901000002");
-            var c10 = await GetOrCreateCustomerAsync(context, "Khách Lẻ (Vãng lai)", "0000000000");
+            var c10 = await GetOrCreateCustomerAsync(context, "Khách lẻ", "0000000000");
 
             // Đảm bảo có các sản phẩm mẫu theo ảnh mockup
             var pHeadphone = await GetOrCreateProductAsync(context, "Tai nghe không dây", 1_490_000m, 30, 3);
