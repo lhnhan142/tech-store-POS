@@ -268,20 +268,18 @@ FROM Products p
 JOIN (SELECT Name, MIN(Id) MinId FROM Brands GROUP BY Name) b
   ON p.Name LIKE N'%' + b.Name + N'%';
 
--- Thêm Nhà cung cấp
-INSERT INTO Suppliers (Name, Phone, Address) VALUES 
-(N'Công ty TNHH Logitech Việt Nam', '0283123456', N'Quận 1, TP.HCM'),
-(N'Đại lý Phân phối Razer', '0909123456', N'Quận 3, TP.HCM'),
-(N'Công ty TNHH Máy tính Phong Vũ', '18006868', N'Quận 3, TP.HCM'),
-(N'GearVN Cung ứng sỉ', '18006975', N'Tân Bình, TP.HCM');
+-- Thêm Nhà cung cấp (không tạo trùng khi chạy lại script)
+IF NOT EXISTS (SELECT 1 FROM Suppliers WHERE Name = N'Công ty TNHH Logitech Việt Nam') INSERT INTO Suppliers (Name, Phone, Address) VALUES (N'Công ty TNHH Logitech Việt Nam', '0283123456', N'Quận 1, TP.HCM');
+IF NOT EXISTS (SELECT 1 FROM Suppliers WHERE Name = N'Đại lý Phân phối Razer') INSERT INTO Suppliers (Name, Phone, Address) VALUES (N'Đại lý Phân phối Razer', '0909123456', N'Quận 3, TP.HCM');
+IF NOT EXISTS (SELECT 1 FROM Suppliers WHERE Name = N'Công ty TNHH Máy tính Phong Vũ') INSERT INTO Suppliers (Name, Phone, Address) VALUES (N'Công ty TNHH Máy tính Phong Vũ', '18006868', N'Quận 3, TP.HCM');
+IF NOT EXISTS (SELECT 1 FROM Suppliers WHERE Name = N'GearVN Cung ứng sỉ') INSERT INTO Suppliers (Name, Phone, Address) VALUES (N'GearVN Cung ứng sỉ', '18006975', N'Tân Bình, TP.HCM');
 
--- Thêm Khách hàng
-INSERT INTO Customers (Name, Phone, RewardPoints) VALUES 
-(N'Nguyễn Văn A', '0901000001', 150),
-(N'Trần Thị B', '0901000002', 50),
-(N'Đinh Công Thành', '0912345671', 1200),
-(N'Khách lẻ', '0000000000', 0),
-(N'Trịnh Công Sơn', '0912345677', 1500);
+-- Thêm Khách hàng (không tạo trùng khi chạy lại script; Id=4 là Khách lẻ hardcode trong POS)
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0901000001') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Nguyễn Văn A', '0901000001', 150);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0901000002') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Trần Thị B', '0901000002', 50);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0912345671') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Đinh Công Thành', '0912345671', 1200);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0000000000') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Khách Lẻ (Vãng lai)', '0000000000', 0);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0912345677') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Trịnh Công Sơn', '0912345677', 1500);
 
 -- Thêm Phiếu nhập kho (Receipts)
 INSERT INTO InventoryReceipts (SupplierId, UserId, ReceiptDate, TotalAmount) VALUES 
@@ -357,6 +355,10 @@ BEGIN
         SubTotal DECIMAL(15,2) NOT NULL DEFAULT 0,
         DiscountAmount DECIMAL(15,2) NOT NULL DEFAULT 0,
         TotalAmount DECIMAL(15,2) NOT NULL DEFAULT 0,
+        IsShipping BIT NOT NULL DEFAULT 0,
+        ShippingFee DECIMAL(18,2) NOT NULL DEFAULT 0,
+        ShippingAddress NVARCHAR(500) NULL,
+        Note NVARCHAR(500) NULL,
         CancelReason NVARCHAR(500) NULL,
         CancelledAt DATETIME2 NULL,
         CancelledByUserId INT NULL,

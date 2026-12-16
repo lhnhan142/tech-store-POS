@@ -95,7 +95,7 @@
             lblName.Location = new Point(8, 178);
             lblName.Name = "lblName";
             lblName.Padding = new Padding(4, 4, 4, 0);
-            lblName.Size = new Size(214, 68);
+            lblName.Size = new Size(214, 46); // tối đa 2 dòng + ellipsis, không gãy 3 dòng
             lblName.TabIndex = 2;
             lblName.Text = "Chuột Logitech G102";
             lblName.UseMnemonic = false;

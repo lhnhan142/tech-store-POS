@@ -1,4 +1,5 @@
 using Common.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace DAL.Entities
 {
@@ -43,6 +44,14 @@ namespace DAL.Entities
 
         /// <summary>Tổng tiền thanh toán cuối cùng (đã gồm VAT và trừ chiết khấu)</summary>
         public decimal TotalAmount { get; set; }
+
+        /// <summary>Giao hàng (thay vì nhận tại quầy)</summary>
+        public bool IsShipping { get; set; }
+        public decimal ShippingFee { get; set; }
+        [MaxLength(500)]
+        public string? ShippingAddress { get; set; }
+        [MaxLength(500)]
+        public string? Note { get; set; }
 
         /// <summary>Lý do hủy hóa đơn (nếu có)</summary>
         public string? CancelReason { get; set; }

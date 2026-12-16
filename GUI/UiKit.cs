@@ -10,9 +10,9 @@ namespace GUI
     /// </summary>
     public static class UiKit
     {
-        public static readonly Color InputBg = Color.FromArgb(243, 245, 249);
-        public static readonly Color InputFocusBg = Color.FromArgb(231, 240, 255);
-        public static readonly Color LabelGray = Color.FromArgb(95, 100, 120);
+        public static readonly Color InputBg = Color.FromArgb(248, 250, 252);      // #F8FAFC
+        public static readonly Color InputFocusBg = Color.FromArgb(232, 240, 254); // #E8F0FE
+        public static readonly Color LabelGray = Color.FromArgb(100, 112, 138);    // #64708A
 
         // Đổi pixel thiết kế (96 DPI) sang pixel thật theo độ phóng to của màn hình
         public static int S(this Control c, int px) => (int)Math.Round(px * c.DeviceDpi / 96.0);
@@ -83,7 +83,7 @@ namespace GUI
             grid.BackgroundColor = AppTheme.Surface;
             grid.BorderStyle = BorderStyle.None;
             grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            grid.GridColor = Color.FromArgb(238, 240, 245);
+            grid.GridColor = AppTheme.Border;
             grid.EnableHeadersVisualStyles = false;
             grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;

@@ -22,22 +22,24 @@ namespace GUI.Forms.Sales
     public partial class PaymentForm : Form
     {
         // ==================== BẢNG MÀU CHỦ ĐẠO (TRẮNG & XANH NƯỚC BIỂN) ====================
-        private static readonly Color OceanPrimary = Color.FromArgb(2, 132, 199);     // Xanh nước biển tươi sáng (#0284c7)
-        private static readonly Color OceanHover = Color.FromArgb(3, 105, 161);       // Xanh nước biển đậm hơn khi hover (#0369a1)
-        private static readonly Color OceanDeep = Color.FromArgb(14, 85, 158);        // Xanh biển sâu (#0e559e)
-        private static readonly Color OceanLight = Color.FromArgb(240, 249, 255);     // Xanh nước biển nhạt làm nền thẻ (#f0f9ff)
-        private static readonly Color OceanBorder = Color.FromArgb(186, 230, 253);    // Viền xanh nước biển nhẹ (#bae6fd)
-        private static readonly Color FormBg = Color.FromArgb(245, 249, 254);         // Nền form sáng dịu
-        private static readonly Color CardBg = Color.White;                           // Nền thẻ trắng tinh
-        private static readonly Color TextMain = Color.FromArgb(15, 23, 42);          // Chữ màu tối chuẩn (#0f172a)
-        private static readonly Color TextMuted = Color.FromArgb(100, 116, 139);      // Chữ phụ xám nhạt (#64748b)
-        private static readonly Color SuccessGreen = Color.FromArgb(16, 185, 129);    // Xanh lá tiền thừa (#10b981)
-        private static readonly Color DangerRed = Color.FromArgb(239, 68, 68);        // Đỏ cảnh báo thiếu tiền (#ef4444)
+        private static readonly Color OceanPrimary = Color.FromArgb(37, 99, 235);     // #2563EB (admin web)
+        private static readonly Color OceanHover = Color.FromArgb(29, 78, 216);       // #1D4ED8
+        private static readonly Color OceanDeep = Color.FromArgb(29, 38, 56);         // #1D2638
+        private static readonly Color OceanLight = Color.FromArgb(232, 240, 254);     // #E8F0FE
+        private static readonly Color OceanBorder = Color.FromArgb(225, 230, 238);    // #E1E6EE
+        private static readonly Color FormBg = Color.FromArgb(242, 244, 248);         // #F2F4F8
+        private static readonly Color CardBg = Color.White;
+        private static readonly Color TextMain = Color.FromArgb(27, 36, 51);          // #1B2433
+        private static readonly Color TextMuted = Color.FromArgb(100, 112, 138);      // #64708A
+        private static readonly Color SuccessGreen = Color.FromArgb(21, 128, 61);     // #15803D
+        private static readonly Color DangerRed = Color.FromArgb(198, 40, 40);        // #C62828
 
         private static readonly CultureInfo VN = new("vi-VN");
 
         // Dữ liệu thanh toán
-        private readonly decimal _total;
+        private decimal _total;
+        private readonly decimal _baseTotal;
+        private ShippingInfo _shipping = new(false, 0, "", "");
         private readonly decimal _subtotal;
         private readonly decimal _discount;
         private readonly decimal _tax;
@@ -57,6 +59,7 @@ namespace GUI.Forms.Sales
         public decimal AmountPaid { get; private set; }
         public decimal Change => Math.Max(0, AmountPaid - _total);
         public bool PrintInvoice { get; private set; } = true;
+        public ShippingInfo Shipping => _shipping;
 
         // Controls chính
         private Panel pnlHeader = null!;
@@ -70,6 +73,8 @@ namespace GUI.Forms.Sales
         private Label lblSubtotalVal = null!;
         private Label lblDiscountVal = null!;
         private Label lblTaxVal = null!;
+        private Label lblShippingVal = null!;
+        private Button btnShippingSelect = null!;
         private Label lblTotalHighlight = null!;
 
         // Right Panel (Phương thức & thao tác)
@@ -105,8 +110,11 @@ namespace GUI.Forms.Sales
         {
         }
 
-        public PaymentForm(decimal total, IReadOnlyList<CartItemDTO>? cartItems, decimal discount = 0, decimal tax = 0)
+        public PaymentForm(decimal total, IReadOnlyList<CartItemDTO>? cartItems, decimal discount = 0,
+            decimal tax = 0, ShippingInfo? shipping = null)
         {
+            _shipping = shipping ?? new ShippingInfo(false, 0, "", "");
+            _baseTotal = Math.Max(0, total - (_shipping.IsShipping ? _shipping.Fee : 0));
             _total = Math.Max(0, total);
             _cartItems = cartItems;
             _discount = discount;
@@ -130,6 +138,12 @@ namespace GUI.Forms.Sales
         }
 
         private static string FormatMoney(decimal amount) => amount.ToString("N0", VN) + "đ";
+
+        private static string FitText(string text, int max)
+        {
+            text ??= "";
+            return text.Length <= max ? text : text.Substring(0, max - 1) + "…";
+        }
 
         private void InitializeCustomComponent()
         {
@@ -290,7 +304,7 @@ namespace GUI.Forms.Sales
                 BackgroundColor = CardBg,
                 BorderStyle = BorderStyle.None,
                 CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal,
-                GridColor = Color.FromArgb(241, 245, 249),
+                GridColor = OceanBorder,
                 EnableHeadersVisualStyles = false,
                 RowHeadersVisible = false,
                 AllowUserToAddRows = false,
@@ -366,14 +380,34 @@ namespace GUI.Forms.Sales
             var pnlSummary = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 195,
+                Height = 262,
                 BackColor = CardBg,
                 Padding = new Padding(0, 8, 0, 0)
             };
 
+            btnShippingSelect = new Button
+            {
+                Text = "Chọn giao hàng",
+                Dock = DockStyle.Top,
+                Height = 34,
+                FlatStyle = FlatStyle.Flat,
+                AutoEllipsis = true,
+                TextAlign = ContentAlignment.MiddleLeft,
+                Padding = new Padding(10, 0, 4, 0),
+                BackColor = OceanPrimary,
+                ForeColor = Color.White,
+                Font = new Font("Segoe UI Semibold", 10F, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+            btnShippingSelect.FlatAppearance.BorderSize = 0;
+            btnShippingSelect.MouseEnter += (_, _) => btnShippingSelect.BackColor = OceanHover;
+            btnShippingSelect.MouseLeave += (_, _) => btnShippingSelect.BackColor = OceanPrimary;
+            btnShippingSelect.Click += BtnShippingSelect_Click;
+
             var rowSubtotal = CreateSummaryRow("Tiền hàng (Tạm tính):", out lblSubtotalVal);
             var rowDiscount = CreateSummaryRow("Chiết khấu / Giảm giá:", out lblDiscountVal);
             var rowTax = CreateSummaryRow("Thuế VAT:", out lblTaxVal);
+            var rowShipping = CreateSummaryRow("Phí giao hàng:", out lblShippingVal);
 
             // Card highlight tổng tiền to nổi bật
             var pnlTotalHighlight = new Panel
@@ -411,9 +445,11 @@ namespace GUI.Forms.Sales
             pnlTotalHighlight.Controls.Add(lblTotalCap);
 
             pnlSummary.Controls.Add(pnlTotalHighlight);
+            pnlSummary.Controls.Add(rowShipping);
             pnlSummary.Controls.Add(rowTax);
             pnlSummary.Controls.Add(rowDiscount);
             pnlSummary.Controls.Add(rowSubtotal);
+            pnlSummary.Controls.Add(btnShippingSelect);
 
             card.Controls.Add(dgvItems);
             card.Controls.Add(pnlSummary);
@@ -427,7 +463,7 @@ namespace GUI.Forms.Sales
             var pnl = new Panel
             {
                 Dock = DockStyle.Top,
-                Height = 26,
+                Height = 30,
                 BackColor = Color.Transparent
             };
             var lbl = new Label
@@ -557,7 +593,8 @@ namespace GUI.Forms.Sales
                 Font = new Font("Segoe UI Semibold", 10.5F),
                 ForeColor = OceanDeep,
                 Dock = DockStyle.Left,
-                Width = 125,
+                AutoSize = true,
+                AutoEllipsis = false,
                 TextAlign = ContentAlignment.MiddleLeft
             };
 
@@ -645,7 +682,7 @@ namespace GUI.Forms.Sales
             {
                 Dock = DockStyle.Fill,
                 AutoScroll = true,
-                Padding = new Padding(0, 8, 0, 0)
+                Padding = new Padding(0, 4, 0, 0)
             };
 
             decimal[] bills = { 50_000, 100_000, 200_000, 500_000, 1_000_000, 2_000_000 };
@@ -654,14 +691,14 @@ namespace GUI.Forms.Sales
                 var btn = new Button
                 {
                     Text = b.ToString("N0", VN),
-                    Width = 120,
-                    Height = 40,
+                    Width = 114,
+                    Height = 34,
                     Font = new Font("Segoe UI Semibold", 9.5F),
                     BackColor = OceanLight,
                     ForeColor = OceanDeep,
                     FlatStyle = FlatStyle.Flat,
                     Cursor = Cursors.Hand,
-                    Margin = new Padding(0, 0, 6, 6)
+                    Margin = new Padding(0, 0, 6, 4)
                 };
                 btn.FlatAppearance.BorderColor = OceanBorder;
                 btn.Click += (s, e) =>
@@ -674,20 +711,20 @@ namespace GUI.Forms.Sales
             }
 
             // Nút cộng thêm tiền (+10k, +20k, +50k, +100k, +500k)
-            decimal[] addAmounts = { 10_000, 20_000, 50_000, 100_000, 500_000 };
+            decimal[] addAmounts = { 10_000, 20_000, 50_000, 100_000, 500_000, 1_000_000 };
             foreach (var a in addAmounts)
             {
                 var btn = new Button
                 {
                     Text = $"+{a.ToString("N0", VN)}",
-                    Width = 120,
-                    Height = 36,
+                    Width = 114,
+                    Height = 30,
                     Font = new Font("Segoe UI", 9F, FontStyle.Bold),
                     BackColor = Color.White,
                     ForeColor = OceanPrimary,
                     FlatStyle = FlatStyle.Flat,
                     Cursor = Cursors.Hand,
-                    Margin = new Padding(0, 0, 6, 6)
+                    Margin = new Padding(0, 0, 6, 4)
                 };
                 btn.FlatAppearance.BorderColor = OceanBorder;
                 btn.Click += (s, e) =>
@@ -748,7 +785,9 @@ namespace GUI.Forms.Sales
             };
             pnlChangeCard.Paint += (s, e) =>
             {
-                Color borderClr = (AmountPaid >= _total) ? Color.FromArgb(134, 239, 172) : Color.FromArgb(254, 202, 202);
+                Color borderClr = (AmountPaid >= _total)
+                    ? Color.FromArgb(228, 245, 234)
+                    : Color.FromArgb(253, 234, 234);
                 using var p = new Pen(borderClr, 1.5f);
                 e.Graphics.DrawRectangle(p, 0, 0, pnlChangeCard.Width - 1, pnlChangeCard.Height - 1);
             };
@@ -993,7 +1032,7 @@ namespace GUI.Forms.Sales
                 Text = "✕ Hủy (Esc)",
                 Font = new Font("Segoe UI Semibold", 10F),
                 ForeColor = TextMuted,
-                BackColor = Color.FromArgb(241, 245, 249),
+                BackColor = FormBg,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Dock = DockStyle.Right,
@@ -1008,11 +1047,27 @@ namespace GUI.Forms.Sales
             pnlBottomBar.Controls.Add(chkPrint);
         }
 
+        private void BtnShippingSelect_Click(object? sender, EventArgs e)
+        {
+            using var dlg = new ShippingDialog(_shipping, _subtotal);
+            if (dlg.ShowDialog(this) != DialogResult.OK) return;
+
+            _shipping = dlg.Result;
+            _total = _baseTotal + (_shipping.IsShipping ? _shipping.Fee : 0);
+            AmountPaid = _total;
+            ApplyData();
+            UpdateCashCalculations();
+        }
+
         private void ApplyData()
         {
             lblSubtotalVal.Text = FormatMoney(_subtotal);
             lblDiscountVal.Text = _discount > 0 ? "-" + FormatMoney(_discount) : "0đ";
             lblTaxVal.Text = FormatMoney(_tax);
+            lblShippingVal.Text = _shipping.IsShipping ? FormatMoney(_shipping.Fee) : "0đ";
+            btnShippingSelect.Text = _shipping.IsShipping
+                ? "Địa chỉ: " + FitText(_shipping.Address, 46) + $"  ({FormatMoney(_shipping.Fee)})"
+                : "Chọn địa chỉ giao hàng";
             lblTotalHighlight.Text = FormatMoney(_total);
 
             // Đổ danh sách sản phẩm kèm ảnh

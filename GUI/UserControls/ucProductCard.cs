@@ -13,7 +13,9 @@ namespace GUI.UserControls
     public partial class ucProductCard : UserControl
     {
         public event EventHandler<int>? ProductClicked;
+        public event Action<int, bool>? CompareToggled;
         private int _productId;
+        private readonly CheckBox _chkCompare = new();
 
         // Cache ảnh theo đường dẫn: lọc/tìm kiếm tạo lại hàng trăm thẻ liên tục,
         // không đọc lại cùng một file từ đĩa mỗi lần -> POS khởi động/lọc nhanh hơn.
@@ -51,7 +53,18 @@ namespace GUI.UserControls
                 int maxPicHeight = Math.Max(60, usableHeight - pnlBottom.Height - 48);
                 int desiredPicHeight = (int)((Width - Padding.Horizontal) * 0.68);
                 picImage.Height = Math.Min(maxPicHeight, desiredPicHeight);
+                _chkCompare.Location = new Point(Math.Max(4, Width - _chkCompare.Width - 6), 4);
             }
+
+            _chkCompare.Text = "So sánh";
+            _chkCompare.Font = new Font("Segoe UI", 8F);
+            _chkCompare.BackColor = Color.White;
+            _chkCompare.FlatStyle = FlatStyle.Flat;
+            _chkCompare.AutoSize = true;
+            _chkCompare.CheckedChanged += (_, _) => CompareToggled?.Invoke(_productId, _chkCompare.Checked);
+            Controls.Add(_chkCompare);
+            Controls.SetChildIndex(_chkCompare, 0); // đưa lên trước ảnh, nếu không sẽ bị che
+
             Resize += (s, e) => AdjustLayout();
 
             // Click vào bất kỳ chỗ nào trên thẻ đều tính là chọn sản phẩm
@@ -65,6 +78,7 @@ namespace GUI.UserControls
         public void SetData(int id, string name, decimal price, int stock, string? imagePath)
         {
             _productId = id;
+            _chkCompare.Checked = false;
             lblName.Text = name;
             lblPrice.Text = price.ToString("N0", new CultureInfo("vi-VN")) + "đ";
             lblStock.Text = $"Kho: {stock}";
@@ -80,6 +94,17 @@ namespace GUI.UserControls
                 // File hỏng / sai định dạng / thiếu: hiện ảnh giữ chỗ, không crash app.
                 picImage.Image = CreatePlaceholder();
             }
+        }
+
+        [Browsable(false)]
+        public int ProductId => _productId;
+
+        [Browsable(false)]
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool CompareSelected
+        {
+            get => _chkCompare.Checked;
+            set { if (_chkCompare.Checked != value) _chkCompare.Checked = value; }
         }
 
         private static Bitmap CreatePlaceholder()

@@ -154,6 +154,10 @@ namespace BLL.Services.Implementations
                     SubTotal = dto.SubTotal,
                     DiscountAmount = dto.DiscountAmount,
                     TotalAmount = dto.TotalAmount,
+                    IsShipping = dto.IsShipping,
+                    ShippingFee = dto.ShippingFee,
+                    ShippingAddress = dto.ShippingAddress,
+                    Note = dto.Note,
                     CreatedAt = DateTime.Now,
                     Items = dto.Items.Select(x => new InvoiceItem
                     {

@@ -11,7 +11,11 @@ namespace BLL.DTOs.Invoice
         decimal DiscountAmount,
         decimal TotalAmount,
         PaymentMethod PaymentMethod,
-        IReadOnlyList<CreateSaleInvoiceItemDto> Items
+        IReadOnlyList<CreateSaleInvoiceItemDto> Items,
+        bool IsShipping = false,
+        decimal ShippingFee = 0,
+        string? ShippingAddress = null,
+        string? Note = null
     );
 
     /// <summary>

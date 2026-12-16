@@ -41,6 +41,33 @@ namespace BLL.Services.Implementations
                 p.CategoryId, p.Category?.Name ?? "", p.BrandId, p.Brand?.Name ?? "")).ToList();
         }
 
+        public async Task<IReadOnlyList<ProductCompareDTO>> GetCompareItemsAsync()
+        {
+            var items = await _repo.GetAllWithSpecsAsync();
+            return items.Select(p =>
+            {
+                var specs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var s in (p.Specifications ?? Enumerable.Empty<ProductSpecification>())
+                             .OrderBy(x => x.Ordering))
+                {
+                    if (!string.IsNullOrWhiteSpace(s.Name) && !specs.ContainsKey(s.Name.Trim()))
+                        specs[s.Name.Trim()] = s.Value?.Trim() ?? string.Empty;
+                }
+
+                return new ProductCompareDTO(
+                    p.Id,
+                    p.Name,
+                    p.Barcode,
+                    p.Price,
+                    p.StockQuantity,
+                    p.ImageUrl,
+                    p.CategoryId,
+                    p.Category?.Name ?? "",
+                    p.Brand?.Name,
+                    specs);
+            }).ToList();
+        }
+
         public async Task<int> CreateAsync(ProductInputDTO input)
         {
             var v = await ValidateAsync(input, excludeId: null);

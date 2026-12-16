@@ -30,15 +30,26 @@ namespace GUI.Forms.Sales
         private static readonly Color TextDark = AppTheme.TextDark;
 
         // ĐỔI 1: thêm ImageFile (tên file ảnh trong Images\Products)
-        private record ProductItem(int Id, string Name, decimal Price, int Stock, int CategoryId, string Barcode, string? ImageFile);
+        private record ProductItem(int Id, string Name, decimal Price, int Stock, int CategoryId, string Barcode,
+            string? ImageFile, IReadOnlyDictionary<string, string>? Specs = null, string? BrandName = null);
 
         private readonly List<ProductItem> _allProducts = new();
         private readonly List<CartItemDTO> _cart = new();
         private readonly List<(Button Btn, int CategoryId)> _chips = new();
         private readonly System.Windows.Forms.Timer _searchTimer = new() { Interval = 300 };
         private Panel pnlGrid = null!;       // thay cho flpProducts, xếp thẻ bằng tọa độ
+        private FlowLayoutPanel pnlFacets = null!; // bộ lọc theo thông số kỹ thuật
+        private readonly Dictionary<string, string> _facets = new(StringComparer.OrdinalIgnoreCase);
+        private string _selectedBrand = "";
         private int _selectedCategoryId = 0; // 0 = Tất cả
         private int _visibleCardCount = CardsPerPage;
+        private const int WalkInCustomerId = 4; // Id của "Khách Lẻ (Vãng lai)" trong database.sql
+        private ShippingInfo _shipping = new(false, 0, "", "");
+        private readonly List<ProductCompareDTO> _compareItems = new();
+        private readonly Dictionary<int, string> _categoryNames = new();
+        private Panel pnlCompareBar = null!;
+        private Label lblCompareInfo = null!;
+        private Button btnOpenCompare = null!;
         private decimal _discount = 0;       // Tiền giảm giá thực tế (VNĐ)
         private decimal _discountPercent = 0; // % giảm giá nếu áp dụng theo %
         private bool _isDiscountPercent = false; // Đang giảm theo % hay VNĐ
@@ -51,6 +62,7 @@ namespace GUI.Forms.Sales
         private Label lblCustomerName = null!;
         private Label lblCustomerInfo = null!;
         private Button btnSelectCustomer = null!;
+        private Button btnCompare = null!;
 
         public POSControl()
         {
@@ -65,6 +77,27 @@ namespace GUI.Forms.Sales
             UiKit.Round(btnPay, 10);
             btnPay.Resize += (_, _) => UiKit.Round(btnPay, 10);
 
+            pnlSearchBox.Width = this.S(640); // chừa chỗ cho nút So sánh
+
+            var btnCompare = new Button
+            {
+                Text = "So sánh",
+                Dock = DockStyle.Right,
+                Width = 110,
+                AutoEllipsis = true,
+                TextAlign = ContentAlignment.MiddleCenter,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = UiKit.InputBg,
+                ForeColor = AppTheme.Primary,
+                Font = AppTheme.FontBold,
+                Cursor = Cursors.Hand,
+                Margin = Padding.Empty
+            };
+            btnCompare.FlatAppearance.BorderSize = 1;
+            btnCompare.FlatAppearance.BorderColor = AppTheme.Primary;
+            btnCompare.Click += (_, _) => OpenCompareForm();
+            pnlTop.Controls.Add(btnCompare);
+
             SetupGridPanel();
             LoadProducts();
             SetupCategoryChips();
@@ -74,6 +107,7 @@ namespace GUI.Forms.Sales
 
             flpCart.Resize += (s, e) => ResizeCartItems();
             btnPay.Click += BtnPay_Click;
+            SetupCompareBar();
 
             ApplyFilter();
             RefreshCart();
@@ -123,7 +157,157 @@ namespace GUI.Forms.Sales
             flpProducts.Visible = false;
             flpProducts.Dock = DockStyle.None;
 
+            pnlFacets = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowOnly,
+                WrapContents = true,
+                BackColor = AppTheme.Background,
+                Padding = new Padding(this.S(4), this.S(4), this.S(4), this.S(0)),
+                Margin = new Padding(this.S(0), this.S(0), this.S(14), this.S(0))
+            };
+            parent.Controls.Add(pnlFacets);
+            // Đặt sau pnlTop nhưng trước chip danh mục: pnlTop → facets → chips → lưới.
+            parent.Controls.SetChildIndex(pnlFacets, 3);
+
             pnlGrid.Resize += (s, e) => LayoutCards();
+            RebuildFacets();
+        }
+
+        // ---------- Lọc theo thông số kỹ thuật (facet) ----------
+        private static readonly string[] PreferredFacetKeys =
+        {
+            "Socket", "Loại RAM", "Loại RAM hỗ trợ", "Dung lượng", "Bus", "Chipset",
+            "GPU", "Bộ nhớ", "Công suất", "Chuẩn kết nối", "Kích thước", "TDP",
+            "Độ phân giải", "Tần số quét", "Loại tản nhiệt", "Socket hỗ trợ"
+        };
+
+        private void RebuildFacets()
+        {
+            pnlFacets.SuspendLayout();
+            foreach (Control c in pnlFacets.Controls.Cast<Control>().ToList())
+            {
+                pnlFacets.Controls.Remove(c);
+                c.Dispose();
+            }
+
+            // Thứ tự lọc: Danh mục (chip) -> Thương hiệu -> Thông số của đúng hãng đó.
+            var inCategory = _allProducts
+                .Where(p => _selectedCategoryId == 0 || p.CategoryId == _selectedCategoryId)
+                .ToList();
+
+            var brands = inCategory.Where(p => !string.IsNullOrWhiteSpace(p.BrandName))
+                .Select(p => p.BrandName!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(b => b, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            if (brands.Count > 1 && !brands.Contains(_selectedBrand, StringComparer.OrdinalIgnoreCase))
+                _selectedBrand = "";
+            if (brands.Count <= 1) _selectedBrand = "";
+
+            if (brands.Count > 1)
+            {
+                AddFacetCell("Thương hiệu", brands, _selectedBrand, value =>
+                {
+                    _selectedBrand = value;
+                    _facets.Clear(); // thông số của mỗi hãng khác nhau
+                    ApplyFilter();
+                    // Không dispose combo ngay trong event của chính nó.
+                    BeginInvoke(new Action(RebuildFacets));
+                });
+            }
+
+            var scope = inCategory.Where(p => _selectedBrand.Length == 0 ||
+                string.Equals(p.BrandName, _selectedBrand, StringComparison.OrdinalIgnoreCase)).ToList();
+            var keys = scope.Where(p => p.Specs != null)
+                .SelectMany(p => p.Specs!.Keys)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(k => new
+                {
+                    Key = k,
+                    Values = scope.Where(p => p.Specs != null &&
+                            p.Specs.TryGetValue(k, out var v) && !string.IsNullOrWhiteSpace(v))
+                        .Select(p => p.Specs![k])
+                        .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+                })
+                .Where(x => x.Values.Count >= 2 && x.Values.Count <= 24)
+                .OrderBy(x => { int i = Array.IndexOf(PreferredFacetKeys, x.Key); return i < 0 ? 100 : i; })
+                .ThenByDescending(x => x.Values.Count)
+                .Take(4)
+                .ToList();
+
+            foreach (var item in keys)
+            {
+                var key = item.Key;
+                string current = _facets.TryGetValue(key, out var saved) ? saved : "";
+                AddFacetCell(key, item.Values.OrderBy(v => v, StringComparer.OrdinalIgnoreCase), current,
+                    value =>
+                    {
+                        if (value.Length == 0) _facets.Remove(key);
+                        else _facets[key] = value;
+                        ApplyFilter();
+                    });
+            }
+
+            // Chỉ hiện "Xóa lọc" khi người dùng đã thực sự chọn hãng hoặc thông số.
+            if (_selectedBrand.Length > 0 || _facets.Any(f => !string.IsNullOrEmpty(f.Value)))
+            {
+                var clear = new Button { Size = new Size(this.S(122), this.S(32)), Margin = new Padding(this.S(0), this.S(4), this.S(0), this.S(0)) };
+                UiKit.StyleFlatButton(clear, "✕ Xóa lọc", primary: false, AppTheme.FontSmall);
+                clear.Click += (_, _) =>
+                {
+                    _facets.Clear();
+                    _selectedBrand = "";
+                    ApplyFilter();
+                    BeginInvoke(new Action(RebuildFacets));
+                };
+                pnlFacets.Controls.Add(clear);
+            }
+
+            pnlFacets.ResumeLayout(true);
+        }
+
+        // Nhãn facet luôn 1 dòng; quá dài thì cắt có dấu "…" (tránh chữ bị gãy 2 hàng).
+        private static string FitText(string text, Font font, int maxWidth)
+        {
+            if (string.IsNullOrEmpty(text) || TextRenderer.MeasureText(text, font).Width <= maxWidth)
+                return text;
+            string s = text;
+            while (s.Length > 1 && TextRenderer.MeasureText(s + "…", font).Width > maxWidth)
+                s = s.Substring(0, s.Length - 1);
+            return s + "…";
+        }
+
+        private void AddFacetCell(string label, IEnumerable<string> values, string current, Action<string> onChanged)
+        {
+            var cell = new Panel { Size = new Size(this.S(302), this.S(38)), Margin = new Padding(this.S(0), this.S(0), this.S(8), this.S(2)) };
+            var lbl = new Label
+            {
+                Text = FitText(label, AppTheme.FontSmall, 130),
+                Size = new Size(this.S(134), this.S(38)),
+                Font = AppTheme.FontSmall,
+                ForeColor = UiKit.LabelGray,
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+            var cbo = new FlatComboBox
+            {
+                Location = new Point(this.S(134), this.S(4)),
+                Size = new Size(this.S(164), this.S(30)),
+                Font = AppTheme.FontSmall,
+                BackColor = UiKit.InputBg,
+                ForeColor = AppTheme.TextDark,
+                DropDownStyle = ComboBoxStyle.DropDownList
+            };
+            cbo.Items.Add("Tất cả");
+            foreach (var v in values) cbo.Items.Add(v); // giữ nguyên giá trị để lọc đúng
+            cbo.SelectedIndex = current.Length == 0 ? 0 : Math.Max(0, cbo.Items.IndexOf(current));
+            cbo.SelectedIndexChanged += (_, _) =>
+                onChanged(cbo.SelectedIndex <= 0 ? "" : cbo.SelectedItem!.ToString()!);
+
+            cell.Controls.Add(cbo);
+            cell.Controls.Add(lbl);
+            pnlFacets.Controls.Add(cell);
         }
 
         // ---------- Dữ liệu sản phẩm ----------
@@ -144,7 +328,8 @@ namespace GUI.Forms.Sales
                 var productService = scope.ServiceProvider.GetService<IProductService>();
                 if (productService == null) return;
 
-                var dbProducts = await productService.GetAllAsync();
+                // Dùng cùng nguồn với màn hình so sánh: đã kèm Danh mục/Thương hiệu/Thông số.
+                var dbProducts = await productService.GetCompareItemsAsync();
                 if (dbProducts == null || dbProducts.Count == 0) return;
 
                 void ApplyProducts()
@@ -158,13 +343,16 @@ namespace GUI.Forms.Sales
                             p.Id,
                             p.Name,
                             p.Price,
-                            p.StockQuantity,
+                            p.Stock,
                             p.CategoryId,
                             p.Barcode ?? "",
-                            p.ImageUrl
+                            p.ImageFile,
+                            p.Specs,
+                            p.BrandName
                         ));
                     }
-                    ApplyFilter();
+                    RebuildFacets();
+                    ApplyFilterKeepPosition();
                 }
 
                 // POSControl thường được tạo trong lúc MainForm đang Load: lúc này handle
@@ -268,8 +456,10 @@ namespace GUI.Forms.Sales
                     if (_selectedCategoryId != 0 && items.All(i => i.Id != _selectedCategoryId))
                         _selectedCategoryId = 0;
 
+                    _categoryNames.Clear();
+                    foreach (var (id, name) in items) _categoryNames[id] = name;
                     RebuildCategoryChips(items);
-                    ApplyFilter();
+                    ApplyFilterKeepPosition();
                 }
 
                 if (IsHandleCreated)
@@ -320,7 +510,7 @@ namespace GUI.Forms.Sales
                 Name = $"btnCat_{categoryId}",
                 Font = ChipFont,
                 Size = new Size(width, 38),
-                Margin = new Padding(0, 0, 8, 8),
+                Margin = new Padding(this.S(0), this.S(0), this.S(8), this.S(8)),
                 FlatStyle = FlatStyle.Flat,
                 UseVisualStyleBackColor = false,
                 Cursor = Cursors.Hand,
@@ -337,6 +527,9 @@ namespace GUI.Forms.Sales
         private void SelectCategory(int categoryId)
         {
             _selectedCategoryId = categoryId;
+            _facets.Clear();        // mỗi danh mục có bộ thông số riêng
+            _selectedBrand = "";    // đổi danh mục thì chọn lại hãng
+            RebuildFacets();
             HighlightChips();
             ApplyFilter();
         }
@@ -386,6 +579,19 @@ namespace GUI.Forms.Sales
             }
         }
 
+        // Dùng khi dữ liệu CSDL về muộn: giữ nguyên danh mục/bộ lọc/trang/vị trí cuộn
+        // để người dùng không thấy lưới bị "reset" dù họ không thao tác gì.
+        private void ApplyFilterKeepPosition()
+        {
+            int scrollY = pnlGrid != null ? pnlGrid.AutoScrollPosition.Y : 0;
+            ApplyFilter(resetPage: false);
+            BeginInvoke(new Action(() =>
+            {
+                if (!IsDisposed && pnlGrid != null)
+                    pnlGrid.AutoScrollPosition = new Point(0, scrollY);
+            }));
+        }
+
         // ---------- Lọc và vẽ lưới sản phẩm ----------
         private void ApplyFilter(bool resetPage = true)
         {
@@ -394,9 +600,15 @@ namespace GUI.Forms.Sales
 
             var result = _allProducts.Where(p =>
                 (_selectedCategoryId == 0 || p.CategoryId == _selectedCategoryId) &&
+                (_selectedBrand.Length == 0 ||
+                 string.Equals(p.BrandName, _selectedBrand, StringComparison.OrdinalIgnoreCase)) &&
                 (keyword.Length == 0 ||
                  Normalize(p.Name).Contains(keyword) ||
-                 p.Barcode.Contains(keyword))).ToList();
+                 p.Barcode.Contains(keyword)) &&
+                _facets.All(f => string.IsNullOrEmpty(f.Value) ||
+                    (p.Specs != null &&
+                     p.Specs.TryGetValue(f.Key, out var v) &&
+                     string.Equals(v, f.Value, StringComparison.OrdinalIgnoreCase)))).ToList();
 
             RenderProducts(result);
         }
@@ -406,7 +618,7 @@ namespace GUI.Forms.Sales
             pnlGrid.SuspendLayout();
 
             // Về đầu danh sách trước khi xóa thẻ cũ
-            pnlGrid.AutoScrollPosition = new Point(0, 0);
+            pnlGrid.AutoScrollPosition = new Point(this.S(0), this.S(0));
 
             foreach (Control c in pnlGrid.Controls.Cast<Control>().ToList())
             {
@@ -434,6 +646,8 @@ namespace GUI.Forms.Sales
                 string? img = ImagePathOf(p.ImageFile);   // ĐỔI 4: truyền đường dẫn ảnh thay vì null
                 card.SetData(p.Id, p.Name, p.Price, p.Stock, img);
                 card.ProductClicked += (s, id) => AddToCart(p.Id, p.Name, p.Price, p.Stock, img);
+                card.CompareToggled += (_, on) => ToggleCompare(p, on);
+                card.CompareSelected = _compareItems.Any(x => x.Id == p.Id);
                 pnlGrid.Controls.Add(card);
             }
 
@@ -484,7 +698,7 @@ namespace GUI.Forms.Sales
             pnlGrid.SuspendLayout();
 
             // Đặt về đầu rồi mới xếp, để tọa độ không bị lệch theo vị trí cuộn
-            pnlGrid.AutoScrollPosition = new Point(0, 0);
+            pnlGrid.AutoScrollPosition = new Point(this.S(0), this.S(0));
 
             for (int i = 0; i < cards.Count; i++)
             {
@@ -509,6 +723,109 @@ namespace GUI.Forms.Sales
             pnlGrid.AutoScrollMinSize = new Size(0, contentHeight);
 
             pnlGrid.ResumeLayout(true);
+        }
+
+        private void SetupCompareBar()
+        {
+            pnlCompareBar = new Panel
+            {
+                Dock = DockStyle.Bottom,
+                Height = this.S(48),
+                BackColor = UiKit.InputBg,
+                Padding = new Padding(this.S(8), this.S(5), this.S(8), this.S(5)),
+                Visible = false
+            };
+
+            lblCompareInfo = new Label
+            {
+                Dock = DockStyle.Fill,
+                Font = AppTheme.FontSmall,
+                ForeColor = AppTheme.TextDark,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true
+            };
+
+            var clear = new Button { Size = new Size(this.S(80), this.S(32)), Dock = DockStyle.Right };
+            UiKit.StyleFlatButton(clear, "Bỏ chọn", primary: false, AppTheme.FontSmall);
+            clear.Click += (_, _) =>
+            {
+                _compareItems.Clear();
+                foreach (var card in pnlGrid.Controls.OfType<ucProductCard>()) card.CompareSelected = false;
+                RefreshCompareBar();
+            };
+
+            btnOpenCompare = new Button { Size = new Size(this.S(120), this.S(32)), Dock = DockStyle.Right };
+            UiKit.StyleFlatButton(btnOpenCompare, "So sánh", primary: true, AppTheme.FontSmall);
+            btnOpenCompare.Click += (_, _) => OpenCompareForm();
+
+            pnlCompareBar.Controls.Add(lblCompareInfo);
+            pnlCompareBar.Controls.Add(clear);
+            pnlCompareBar.Controls.Add(btnOpenCompare);
+
+            pnlLeft.Controls.Add(pnlCompareBar);
+            pnlLeft.Controls.SetChildIndex(pnlCompareBar, 1); //Fill của pnlGrid vẫn chiếm phần còn lại
+        }
+
+        private ProductCompareDTO ToCompareDto(ProductItem p) => new(
+            p.Id, p.Name, p.Barcode, p.Price, p.Stock, p.ImageFile, p.CategoryId,
+            _categoryNames.TryGetValue(p.CategoryId, out var name) ? name : "",
+            p.BrandName,
+            p.Specs ?? new Dictionary<string, string>());
+
+        private void RefreshCompareBar()
+        {
+            pnlCompareBar.Visible = _compareItems.Count > 0;
+            lblCompareInfo.Text = _compareItems.Count == 0
+                ? ""
+                : string.Join("  |  ", _compareItems.Select(x => x.Name));
+            btnOpenCompare.Text = $"So sánh ({_compareItems.Count})";
+        }
+
+        private void ToggleCompare(ProductItem p, bool selected)
+        {
+            if (selected)
+            {
+                var other = _compareItems.FirstOrDefault();
+                if (other != null && other.CategoryId != p.CategoryId)
+                {
+                    MessageBox.Show("Chỉ so sánh các sản phẩm cùng danh mục.", "Thông báo",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    foreach (var card in pnlGrid.Controls.OfType<ucProductCard>().Where(c => c.ProductId == p.Id))
+                        card.CompareSelected = false;
+                    return;
+                }
+                if (_compareItems.Count >= 3 && !_compareItems.Any(x => x.Id == p.Id))
+                {
+                    MessageBox.Show("Chỉ có thể so sánh tối đa 3 sản phẩm.", "Thông báo",
+                        MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    foreach (var card in pnlGrid.Controls.OfType<ucProductCard>().Where(c => c.ProductId == p.Id))
+                        card.CompareSelected = false;
+                    return;
+                }
+                if (!_compareItems.Any(x => x.Id == p.Id)) _compareItems.Add(ToCompareDto(p));
+            }
+            else
+            {
+                _compareItems.RemoveAll(x => x.Id == p.Id);
+            }
+            RefreshCompareBar();
+        }
+
+        private void OpenCompareForm()
+        {
+            try
+            {
+                if (Program.ServiceProvider == null) return;
+                using var scope = Program.ServiceProvider.CreateScope();
+                var productService = scope.ServiceProvider.GetRequiredService<IProductService>();
+                using var dlg = new CompareProductsForm(productService, _compareItems);
+                dlg.ShowDialog(this);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không mở được màn hình so sánh: {ex.Message}", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         // ---------- Giỏ hàng ----------
@@ -611,7 +928,8 @@ namespace GUI.Forms.Sales
         private decimal CalcTotal()
         {
             decimal subtotal = _cart.Sum(x => x.LineTotal);
-            return Math.Max(0, subtotal - _discount + _tax);
+            decimal ship = _shipping.IsShipping ? _shipping.Fee : 0;
+            return Math.Max(0, subtotal - _discount + _tax + ship);
         }
         // Vẽ lại danh sách giỏ hàng và tính lại tổng tiền
         private void RefreshCart()
@@ -626,7 +944,7 @@ namespace GUI.Forms.Sales
 
             foreach (var item in _cart)
             {
-                var ctl = new ucCartItem { Margin = new Padding(0, 0, 0, 8) };
+                var ctl = new ucCartItem { Margin = new Padding(this.S(0), this.S(0), this.S(0), this.S(8)) };
                 ctl.SetData(item.ProductId, item.Name, item.UnitPrice, item.Quantity, item.ImagePath);
                 ctl.PlusClicked += (s, id) => ChangeQuantity(id, +1);
                 ctl.MinusClicked += (s, id) => ChangeQuantity(id, -1);
@@ -647,19 +965,19 @@ namespace GUI.Forms.Sales
                 _discount = Math.Min(_discount, subtotal);
             }
 
-            decimal total = Math.Max(0, subtotal - _discount + _tax);
+            decimal total = CalcTotal();
             lblSubtotal.Text = Money(subtotal);
             if (_discount > 0)
             {
                 lblDiscount.Text = _isDiscountPercent
                     ? $"-{Money(_discount)} ({_discountPercent:0.#}%) ✎"
                     : $"-{Money(_discount)} ✎";
-                lblDiscount.ForeColor = Color.FromArgb(220, 38, 38);
+                lblDiscount.ForeColor = AppTheme.Danger;
             }
             else
             {
                 lblDiscount.Text = "0đ ✎";
-                lblDiscount.ForeColor = Color.FromArgb(0, 112, 243);
+                lblDiscount.ForeColor = AppTheme.Primary;
             }
 
             lblTax.Text = Money(_tax);
@@ -709,13 +1027,13 @@ namespace GUI.Forms.Sales
             {
                 Dock = DockStyle.Top,
                 Height = 52,
-                BackColor = Color.FromArgb(240, 249, 255),
-                Padding = new Padding(12, 6, 12, 6),
+                BackColor = UiKit.InputFocusBg,
+                Padding = new Padding(this.S(12), this.S(6), this.S(12), this.S(6)),
                 Cursor = Cursors.Hand
             };
             pnlCustomerHeader.Paint += (s, e) =>
             {
-                using var p = new Pen(Color.FromArgb(186, 230, 253), 1);
+                using var p = new Pen(AppTheme.Border, 1);
                 e.Graphics.DrawRectangle(p, 0, 0, pnlCustomerHeader.Width - 1, pnlCustomerHeader.Height - 1);
             };
 
@@ -731,14 +1049,14 @@ namespace GUI.Forms.Sales
             var pnlText = new Panel
             {
                 Dock = DockStyle.Fill,
-                Padding = new Padding(4, 2, 4, 2)
+                Padding = new Padding(this.S(4), this.S(2), this.S(4), this.S(2))
             };
 
             lblCustomerName = new Label
             {
                 Text = "Khách lẻ",
                 Font = new Font("Segoe UI Semibold", 9.5F),
-                ForeColor = Color.FromArgb(15, 23, 42),
+                ForeColor = AppTheme.TextDark,
                 Dock = DockStyle.Top,
                 Height = 20,
                 AutoEllipsis = true
@@ -759,17 +1077,19 @@ namespace GUI.Forms.Sales
 
             btnSelectCustomer = new Button
             {
-                Text = "🔍 Chọn",
+                Text = "Chọn",
                 Font = new Font("Segoe UI Semibold", 8.5F),
-                ForeColor = Color.FromArgb(0, 112, 243),
+                ForeColor = AppTheme.Primary,
                 BackColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Dock = DockStyle.Right,
-                Width = 75,
-                Margin = new Padding(4, 4, 0, 4)
+                Width = 92,
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoEllipsis = false,
+                Margin = new Padding(this.S(4), this.S(4), this.S(0), this.S(4))
             };
-            btnSelectCustomer.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
+            btnSelectCustomer.FlatAppearance.BorderColor = AppTheme.Border;
             btnSelectCustomer.Click += (s, e) =>
             {
                 if (_selectedCustomer != null)
@@ -802,18 +1122,18 @@ namespace GUI.Forms.Sales
             if (_selectedCustomer != null)
             {
                 lblCustomerName.Text = _selectedCustomer.Name;
-                lblCustomerInfo.Text = $"{_selectedCustomer.Phone} • {_selectedCustomer.RewardPoints}⭐ ({_selectedCustomer.TierName})";
-                lblCustomerName.ForeColor = Color.FromArgb(0, 112, 243);
-                btnSelectCustomer.Text = "✕ Bỏ";
-                btnSelectCustomer.ForeColor = Color.FromArgb(220, 38, 38);
+                lblCustomerInfo.Text = $"{_selectedCustomer.Phone} • {_selectedCustomer.RewardPoints} điểm ({_selectedCustomer.TierName})";
+                lblCustomerName.ForeColor = AppTheme.Primary;
+                btnSelectCustomer.Text = "Bỏ chọn";
+                btnSelectCustomer.ForeColor = AppTheme.Danger;
             }
             else
             {
                 lblCustomerName.Text = "Khách lẻ";
                 lblCustomerInfo.Text = "Nhấp để tìm kiếm hoặc thêm khách tích điểm";
-                lblCustomerName.ForeColor = Color.FromArgb(15, 23, 42);
-                btnSelectCustomer.Text = "🔍 Chọn";
-                btnSelectCustomer.ForeColor = Color.FromArgb(0, 112, 243);
+                lblCustomerName.ForeColor = AppTheme.TextDark;
+                btnSelectCustomer.Text = "Chọn";
+                btnSelectCustomer.ForeColor = AppTheme.Primary;
             }
         }
 
@@ -856,11 +1176,17 @@ namespace GUI.Forms.Sales
 
             decimal total = CalcTotal();
 
-            using var frm = new PaymentForm(total, _cart, _discount, _tax);
+            using var frm = new PaymentForm(total, _cart, _discount, _tax, _shipping);
             if (frm.ShowDialog(this) != DialogResult.OK) return;
+
+            // Người dùng chọn địa chỉ/phí ship ngay trên màn hình thanh toán.
+            _shipping = frm.Shipping;
+            total = CalcTotal(); // phí ship có thể đổi trong form thanh toán
+            RefreshCart();
 
             string invoiceNo = "";
             int earnedPoints = 0;
+            bool pointsFailed = false;
             string customerDisplayName = _selectedCustomer?.Name ?? "Khách lẻ";
 
             try
@@ -908,7 +1234,7 @@ namespace GUI.Forms.Sales
                         ));
                     }
 
-                    int customerId = _selectedCustomer?.Id ?? 4; // 4 là Khách lẻ trong CSDL
+                    int customerId = _selectedCustomer?.Id ?? WalkInCustomerId;
 
                     var dto = new CreateSaleInvoiceDto(
                         CustomerId: customerId,
@@ -916,17 +1242,15 @@ namespace GUI.Forms.Sales
                         DiscountAmount: _discount,
                         TotalAmount: total,
                         PaymentMethod: frm.SelectedMethod,
-                        Items: invoiceItems
+                        Items: invoiceItems,
+                        IsShipping: _shipping.IsShipping,
+                        ShippingFee: _shipping.IsShipping ? _shipping.Fee : 0,
+                        ShippingAddress: _shipping.IsShipping ? _shipping.Address : null,
+                        Note: string.IsNullOrWhiteSpace(_shipping.Note) ? null : _shipping.Note
                     );
 
+                    // Chỉ lưu hóa đơn trong try này. Nếu lỗi ở đây mới coi là thanh toán thất bại.
                     invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
-
-                    // Tự động tích điểm thưởng cho khách hàng nếu là khách định danh
-                    if (_selectedCustomer != null && _selectedCustomer.Id != 4 && _selectedCustomer.Phone != "0000000000")
-                    {
-                        var customerService = scope.ServiceProvider.GetRequiredService<ICustomerService>();
-                        earnedPoints = await customerService.EarnRewardPointsAsync(_selectedCustomer.Id, total);
-                    }
                 }
             }
             catch (Exception ex)
@@ -936,8 +1260,33 @@ namespace GUI.Forms.Sales
                 return;
             }
 
-            string pointsNotice = earnedPoints > 0
-                ? $"\n⭐ Tích điểm: {_selectedCustomer!.Name} được cộng +{earnedPoints} điểm thưởng (Tổng điểm: {_selectedCustomer.RewardPoints + earnedPoints} ⭐)!"
+            // Cộng điểm là bước phụ: hóa đơn đã lưu thành công thì không được báo lỗi thanh toán,
+            // nếu không cashier sẽ bấm lại và tạo hóa đơn trùng.
+            if (_selectedCustomer != null && _selectedCustomer.Id != WalkInCustomerId &&
+                _selectedCustomer.Phone != "0000000000" && Program.ServiceProvider != null)
+            {
+                try
+                {
+                    using var pointScope = Program.ServiceProvider.CreateScope();
+                    var customerService = pointScope.ServiceProvider.GetRequiredService<ICustomerService>();
+                    earnedPoints = await customerService.EarnRewardPointsAsync(_selectedCustomer.Id, total);
+                }
+                catch
+                {
+                    pointsFailed = true;
+                    earnedPoints = 0;
+                }
+            }
+
+            string pointsNotice = pointsFailed
+                ? "\n⚠ Không cộng được điểm thưởng. Vui lòng liên hệ quản lý để điều chỉnh."
+                : earnedPoints > 0
+                    ? $"\n⭐ Tích điểm: {_selectedCustomer!.Name} được cộng +{earnedPoints} điểm thưởng (Tổng điểm: {_selectedCustomer.RewardPoints + earnedPoints} ⭐)!"
+                    : "";
+
+            string shippingNotice = _shipping.IsShipping
+                ? $"\nGiao hàng: {_shipping.Address}\nPhí ship: {Money(_shipping.Fee)}" +
+                  (string.IsNullOrWhiteSpace(_shipping.Note) ? "" : $"\nGhi chú: {_shipping.Note}")
                 : "";
 
             MessageBox.Show(
@@ -946,7 +1295,7 @@ namespace GUI.Forms.Sales
                 $"Khách hàng: {customerDisplayName}\n" +
                 $"Tổng tiền: {Money(total)}\n" +
                 $"Tiền thừa: {Money(frm.Change)}" +
-                pointsNotice + "\n\n" +
+                shippingNotice + pointsNotice + "\n\n" +
                 "Hóa đơn đã được lưu vào hệ thống và trừ tồn kho thành công.",
                 "Thanh toán hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
@@ -957,6 +1306,9 @@ namespace GUI.Forms.Sales
             _isDiscountPercent = false;
             _discountReason = "";
             _selectedCustomer = null;
+            _shipping = new ShippingInfo(false, 0, "", "");
+            _compareItems.Clear();
+            RefreshCompareBar();
             UpdateCustomerCard();
             RefreshCart();
             LoadProducts(); // Tải lại số lượng tồn kho mới nhất lên lưới POS
