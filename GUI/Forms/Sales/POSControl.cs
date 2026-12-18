@@ -33,6 +33,7 @@ namespace GUI.Forms.Sales
         private record ProductItem(int Id, string Name, decimal Price, int Stock, int CategoryId, string Barcode,
             string? ImageFile, IReadOnlyDictionary<string, string>? Specs = null, string? BrandName = null);
 
+        private readonly ToolTip _facetTip = new(); // hiện tên đầy đủ khi nhãn facet bị rút gọn
         private readonly List<ProductItem> _allProducts = new();
         private readonly List<CartItemDTO> _cart = new();
         private readonly List<(Button Btn, int CategoryId)> _chips = new();
@@ -284,7 +285,9 @@ namespace GUI.Forms.Sales
             var cell = new Panel { Size = new Size(this.S(302), this.S(38)), Margin = new Padding(this.S(0), this.S(0), this.S(8), this.S(2)) };
             var lbl = new Label
             {
-                Text = FitText(label, AppTheme.FontSmall, 130),
+                // Cắt theo độ rộng thật của nhãn (đã nhân hệ số DPI), không dùng số cố định 130px
+                Text = FitText(label, AppTheme.FontSmall, this.S(134) - 4),
+                UseMnemonic = false,
                 Size = new Size(this.S(134), this.S(38)),
                 Font = AppTheme.FontSmall,
                 ForeColor = UiKit.LabelGray,
@@ -305,6 +308,7 @@ namespace GUI.Forms.Sales
             cbo.SelectedIndexChanged += (_, _) =>
                 onChanged(cbo.SelectedIndex <= 0 ? "" : cbo.SelectedItem!.ToString()!);
 
+            if (lbl.Text != label) _facetTip.SetToolTip(lbl, label);
             cell.Controls.Add(cbo);
             cell.Controls.Add(lbl);
             pnlFacets.Controls.Add(cell);
@@ -507,6 +511,7 @@ namespace GUI.Forms.Sales
             var btn = new Button
             {
                 Text = text,
+                UseMnemonic = false, // tên danh mục có '&' (Loa & Âm thanh, Webcam & Microphone)
                 Name = $"btnCat_{categoryId}",
                 Font = ChipFont,
                 Size = new Size(width, 38),

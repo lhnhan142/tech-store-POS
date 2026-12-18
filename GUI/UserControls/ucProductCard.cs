@@ -12,6 +12,8 @@ namespace GUI.UserControls
 {
     public partial class ucProductCard : UserControl
     {
+        // Tên dài bị rút gọn "…" sau 2 dòng: rê chuột để xem tên đầy đủ
+        private static readonly ToolTip _nameTip = new();
         public event EventHandler<int>? ProductClicked;
         public event Action<int, bool>? CompareToggled;
         private int _productId;
@@ -80,6 +82,7 @@ namespace GUI.UserControls
             _productId = id;
             _chkCompare.Checked = false;
             lblName.Text = name;
+            _nameTip.SetToolTip(lblName, name);
             lblPrice.Text = price.ToString("N0", new CultureInfo("vi-VN")) + "đ";
             lblStock.Text = $"Kho: {stock}";
 
