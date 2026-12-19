@@ -544,21 +544,31 @@ BEGIN
     INSERT INTO Invoices (InvoiceNo, OrderId, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount, CreatedAt)
     VALUES 
     ('HD-2026-0001', 1, 1, 3, 'Paid', 'Sale', 1590000, 0, 1590000, DATEADD(day, -2, GETDATE())),
-    ('HD-2026-0002', 2, 3, 3, 'Paid', 'Sale', 3400000, 0, 3400000, DATEADD(day, -1, GETDATE())),
+    ('HD-2026-0002', 2, 3, 3, 'Paid', 'Sale', 3200000, 0, 3200000, DATEADD(day, -1, GETDATE())),
     ('HD-2026-0003', 3, 4, 6, 'Paid', 'Sale', 2500000, 100000, 2400000, GETDATE());
 
+    -- Tra Id theo số hóa đơn / mã vạch thay vì gán cứng 1, 2, 9, 11:
+    -- Id tự tăng có thể lệch, và SSD 980 PRO chỉ có sau khi chạy seed_web_linhkien.sql
+    -- (gán cứng từng làm lỗi khóa ngoại, khiến hóa đơn mẫu không có dòng hàng nào).
+    DECLARE @hd1 INT = (SELECT Id FROM Invoices WHERE InvoiceNo = 'HD-2026-0001');
+    DECLARE @hd2 INT = (SELECT Id FROM Invoices WHERE InvoiceNo = 'HD-2026-0002');
+    DECLARE @hd3 INT = (SELECT Id FROM Invoices WHERE InvoiceNo = 'HD-2026-0003');
+
     INSERT INTO InvoiceItems (InvoiceId, ProductId, ProductName, Qty, UnitPrice, DiscountAlloc, LineTotal, ReturnedQty, IsReturnable)
-    VALUES
-    (1, 1, N'Chuột Logitech G102', 1, 390000, 0, 390000, 0, 1),
-    (1, 3, N'Bàn phím cơ Akko 3087', 1, 1200000, 0, 1200000, 0, 1),
-    (2, 11, N'Ổ cứng SSD Samsung 980 PRO 1TB PCIe 4.0', 1, 3400000, 0, 3400000, 0, 1),
-    (3, 9, N'Chuột không dây Logitech MX Master 3S', 1, 2500000, 100000, 2400000, 0, 1);
+    SELECT v.InvoiceId, p.Id, p.Name, v.Qty, v.UnitPrice, v.DiscountAlloc, v.LineTotal, 0, 1
+    FROM (VALUES
+        (@hd1, '880123456789', 1, 390000,  0,      390000),   -- Chuột Logitech G102
+        (@hd1, '880123456791', 1, 1200000, 0,      1200000),  -- Bàn phím cơ Akko 3087
+        (@hd2, '880123456795', 1, 3200000, 0,      3200000),  -- Màn hình LG 24MP60G
+        (@hd3, '880123456801', 1, 2500000, 100000, 2400000)   -- Chuột Logitech MX Master 3S
+    ) AS v(InvoiceId, Barcode, Qty, UnitPrice, DiscountAlloc, LineTotal)
+    JOIN Products p ON p.Barcode = v.Barcode;
 
     INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
     VALUES
-    (1, 'Cash', 1590000, DATEADD(day, -2, GETDATE())),
-    (2, 'Card', 3400000, DATEADD(day, -1, GETDATE())),
-    (3, 'Transfer', 2400000, GETDATE());
+    (@hd1, 'Cash', 1590000, DATEADD(day, -2, GETDATE())),
+    (@hd2, 'Card', 3200000, DATEADD(day, -1, GETDATE())),
+    (@hd3, 'Transfer', 2400000, GETDATE());
 END;
 GO
 

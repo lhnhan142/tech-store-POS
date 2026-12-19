@@ -329,8 +329,12 @@ namespace GUI.Forms.Main
         {
             var ask = MessageBox.Show("Bạn có chắc muốn đăng xuất?", "Đăng xuất",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (ask == DialogResult.Yes)
-                Close(); // TODO: khi LoginForm dùng DI thì đóng form này và mở lại LoginForm
+            if (ask != DialogResult.Yes) return;
+
+            // Giống nút Đăng xuất: xóa phiên và quay lại màn đăng nhập thay vì thoát hẳn ứng dụng
+            AppSession.SignOut();
+            LoggedOut = true;
+            Close();
         }
     }
 }

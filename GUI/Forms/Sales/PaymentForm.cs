@@ -75,6 +75,7 @@ namespace GUI.Forms.Sales
         private Label lblTaxVal = null!;
         private Label lblShippingVal = null!;
         private Button btnShippingSelect = null!;
+        private readonly ToolTip _shipTip = new();
         private Label lblTotalHighlight = null!;
 
         // Right Panel (Phương thức & thao tác)
@@ -375,12 +376,14 @@ namespace GUI.Forms.Sales
             };
 
             dgvItems.Columns.AddRange(colImg, colName, colQty, colPrice, colTotal);
+            dgvItems.ShowCellToolTips = true;
+            GUI.Utils.UiHelper.EnableAutoFitColumns(dgvItems); // tên dài thì xuống dòng thay vì "..."
 
             // Khung tổng kết tài chính bên dưới card trái
             var pnlSummary = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 262,
+                Height = 280,
                 BackColor = CardBg,
                 Padding = new Padding(0, 8, 0, 0)
             };
@@ -389,7 +392,8 @@ namespace GUI.Forms.Sales
             {
                 Text = "Chọn giao hàng",
                 Dock = DockStyle.Top,
-                Height = 34,
+                Height = 52, // đủ 2 dòng cho địa chỉ dài, hết 2 dòng mới hiện "…"
+                UseMnemonic = false,
                 FlatStyle = FlatStyle.Flat,
                 AutoEllipsis = true,
                 TextAlign = ContentAlignment.MiddleLeft,
@@ -1056,6 +1060,9 @@ namespace GUI.Forms.Sales
             _total = _baseTotal + (_shipping.IsShipping ? _shipping.Fee : 0);
             AmountPaid = _total;
             ApplyData();
+            // Cập nhật lại các chỗ đã hiển thị tổng tiền cũ (trước khi cộng phí ship)
+            btnExactAmount.Text = $"ĐÚNG SỐ TIỀN ({FormatMoney(_total)})";
+            txtPaid.Text = _total.ToString("N0", VN);
             UpdateCashCalculations();
         }
 
@@ -1066,8 +1073,11 @@ namespace GUI.Forms.Sales
             lblTaxVal.Text = FormatMoney(_tax);
             lblShippingVal.Text = _shipping.IsShipping ? FormatMoney(_shipping.Fee) : "0đ";
             btnShippingSelect.Text = _shipping.IsShipping
-                ? "Địa chỉ: " + FitText(_shipping.Address, 46) + $"  ({FormatMoney(_shipping.Fee)})"
+                ? "Giao đến: " + _shipping.Address   // phí đã có ở dòng "Phí giao hàng"
                 : "Chọn địa chỉ giao hàng";
+            _shipTip.SetToolTip(btnShippingSelect, _shipping.IsShipping
+                ? $"{_shipping.Address}\nPhí giao hàng: {FormatMoney(_shipping.Fee)}"
+                : "Bấm để nhập địa chỉ giao hàng và ghi chú");
             lblTotalHighlight.Text = FormatMoney(_total);
 
             // Đổ danh sách sản phẩm kèm ảnh
