@@ -83,6 +83,17 @@ namespace GUI.Forms.Auth
                 var user = await auth.LoginAsync(txtUsername.Text, txtPassword.Text);
 
                 AppSession.SignIn(user.Id, user.FullName, user.RoleName);
+                // Đồng bộ phiên cho tầng BLL (ICurrentUserService) để kiểm tra quyền và ghi người lập chứng từ đúng
+                int roleId = user.RoleName switch
+                {
+                    RoleNames.Admin => 1,
+                    RoleNames.Manager => 2,
+                    RoleNames.Sales => 3,
+                    RoleNames.Warehouse => 4,
+                    _ => 3
+                };
+                scope.ServiceProvider.GetRequiredService<GUI.Services.UserSession>()
+                    .SetCurrentUser(user.Id, user.FullName, roleId);
                 DialogResult = DialogResult.OK;   // đóng form, Program.cs sẽ mở MainForm
             }
             catch (BusinessException ex)

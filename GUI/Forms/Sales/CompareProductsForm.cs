@@ -8,11 +8,18 @@ namespace GUI.Forms.Sales
     public sealed class CompareProductsForm : Form
     {
         private const int MaxItems = 3;
-        private const int LabelWidth = 130;
+        // Kích thước thiết kế ở 100% (96 DPI); khi vẽ nhân theo DPI thực của màn hình
+        // để cột/nhãn không bị cắt "Xung nhịp tối ..." trên máy đặt tỉ lệ 125%/150%.
+        private const int LabelWidth = 150;
         private const int ColWidth = 250;
         private const int ColGap = 10;
         private const int RowHeight = 36;
         private const int HeaderHeight = 92;
+        private int LabelWidthS => this.S(LabelWidth);
+        private int ColWidthS => this.S(ColWidth);
+        private int ColGapS => this.S(ColGap);
+        private int RowHeightS => this.S(RowHeight);
+        private int HeaderHeightS => this.S(HeaderHeight);
         private static readonly CultureInfo Vi = new("vi-VN");
 
         private readonly IProductService _products;
@@ -203,16 +210,16 @@ namespace GUI.Forms.Sales
             }
 
             int cols = _selected.Count;
-            int width = Math.Min(ColWidth, Math.Max(150, (_compareArea.ClientSize.Width - 40 - LabelWidth) / cols - ColGap));
+            int width = Math.Min(ColWidthS, Math.Max(150, (_compareArea.ClientSize.Width - 40 - LabelWidthS) / cols - ColGapS));
             var keys = BuildSpecKeys();
 
-            AddCell("Sản phẩm", 10, 10, LabelWidth, HeaderHeight, UiKit.InputBg, UiKit.LabelGray, AppTheme.FontSemibold);
+            AddCell("Sản phẩm", 10, 10, LabelWidthS, HeaderHeightS, UiKit.InputBg, UiKit.LabelGray, AppTheme.FontSemibold);
             for (int c = 0; c < cols; c++)
             {
                 var p = _selected[c];
-                int x = 10 + LabelWidth + c * (width + ColGap);
+                int x = 10 + LabelWidthS + c * (width + ColGapS);
                 AddCell($"{p.Name}\n{Money(p.Price)}\n{p.BrandName ?? "—"} • {p.CategoryName}",
-                    x, 10, width, HeaderHeight, UiKit.InputBg, AppTheme.TextDark, AppTheme.FontSmall);
+                    x, 10, width, HeaderHeightS, UiKit.InputBg, AppTheme.TextDark, AppTheme.FontSmall);
 
                 var remove = new Button
                 {
@@ -249,19 +256,19 @@ namespace GUI.Forms.Sales
 
             for (int r = 0; r < attributes.Count; r++)
             {
-                int y = 10 + HeaderHeight + 8 + r * RowHeight;
+                int y = 10 + HeaderHeightS + 8 + r * RowHeightS;
                 var values = _selected.Select(attributes[r].Get).ToList();
                 bool different = values.Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
                 Color rowBg = different ? UiKit.InputFocusBg : AppTheme.Surface;
 
-                AddCell(attributes[r].Label, 10, y, LabelWidth, RowHeight, rowBg, UiKit.LabelGray, AppTheme.FontSmall);
+                AddCell(attributes[r].Label, 10, y, LabelWidthS, RowHeightS, rowBg, UiKit.LabelGray, AppTheme.FontSmall);
                 for (int c = 0; c < cols; c++)
-                    AddCell(values[c], 10 + LabelWidth + c * (width + ColGap), y, width, RowHeight,
+                    AddCell(values[c], 10 + LabelWidthS + c * (width + ColGapS), y, width, RowHeightS,
                         rowBg, different ? AppTheme.TextDark : UiKit.LabelGray, AppTheme.FontSmall, bold: different);
             }
 
-            int contentHeight = 20 + HeaderHeight + 8 + attributes.Count * RowHeight;
-            _compareArea.AutoScrollMinSize = new Size(LabelWidth + cols * (width + ColGap) + 20, contentHeight);
+            int contentHeight = 20 + HeaderHeightS + 8 + attributes.Count * RowHeightS;
+            _compareArea.AutoScrollMinSize = new Size(LabelWidthS + cols * (width + ColGapS) + 20, contentHeight);
             _compareArea.ResumeLayout(true);
         }
 

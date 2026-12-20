@@ -25,6 +25,7 @@ namespace GUI
             TextAlign = align,
             AutoSize = false,
             AutoEllipsis = true,
+            UseMnemonic = false, // hiển thị đúng ký tự '&' (vd. "Giao hàng & ghi chú")
             Dock = DockStyle.Fill,
             Margin = Padding.Empty
         };
@@ -101,6 +102,8 @@ namespace GUI
             grid.DefaultCellStyle.Padding = new Padding(owner.S(8), 0, 0, 0);
             grid.DefaultCellStyle.SelectionBackColor = InputFocusBg;
             grid.DefaultCellStyle.SelectionForeColor = AppTheme.Primary;
+            grid.ShowCellToolTips = true;
+            GUI.Utils.UiHelper.EnableAutoFitColumns(grid); // nới cột theo nội dung khi màn hình scale 125%/150%
         }
 
         public static void ConfigButton(HopeRoundButton btn, string text, HopeButtonType type,

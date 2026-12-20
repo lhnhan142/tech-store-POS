@@ -96,6 +96,7 @@ namespace GUI.Forms.Sales
             var title = new Label
             {
                 Text = "Giao hàng & ghi chú",
+                UseMnemonic = false,
                 Font = new Font("Segoe UI Semibold", 15F), ForeColor = AppTheme.TextDark,
                 Dock = DockStyle.Top, Height = 32
             };
@@ -368,9 +369,13 @@ namespace GUI.Forms.Sales
                 return;
             }
             _lblFee.ForeColor = AppTheme.Primary;
-            _lblFee.Text = _subtotal >= FreeThreshold
-                ? "Miễn phí (đơn từ 500.000đ)"
-                : $"{_fee:N0}đ — gần 30.000đ / xa 100.000đ";
+            if (_subtotal >= FreeThreshold)
+                _lblFee.Text = "Miễn phí (đơn từ 500.000đ)";
+            else if (_cboProvince.SelectedIndex <= 0)
+                // Chưa chọn tỉnh: chưa biết gần/xa, chỉ báo biểu phí (nếu lưu luôn sẽ tạm tính phí xa)
+                _lblFee.Text = "Chọn tỉnh để tính phí — gần 30.000đ / xa 100.000đ";
+            else
+                _lblFee.Text = _fee.ToString("N0", new System.Globalization.CultureInfo("vi-VN")) + "đ";
         }
 
         // Chỉ cho chọn địa chỉ sau khi đã tick "Giao hàng".

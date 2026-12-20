@@ -315,6 +315,7 @@ namespace BLL.Services.Implementations
                 IsShipping = inv.IsShipping,
                 ShippingFee = inv.ShippingFee,
                 ShippingAddress = inv.ShippingAddress,
+                Note = inv.Note,
                 CancelReason = inv.CancelReason,
                 CancelledAt = inv.CancelledAt,
                 OrderId = inv.OrderId,

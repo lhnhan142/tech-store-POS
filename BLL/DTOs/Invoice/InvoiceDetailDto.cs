@@ -32,10 +32,11 @@ namespace BLL.DTOs.Invoice
         public int PointsRedeemed { get; init; }
         public decimal PointsDiscountAmount { get; init; }
 
-        // Giao hàng
+        // Giao hàng / ghi chú
         public bool IsShipping { get; init; }
         public decimal ShippingFee { get; init; }
         public string? ShippingAddress { get; init; }
+        public string? Note { get; init; }
 
         // Hủy
         public string? CancelReason { get; init; }

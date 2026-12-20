@@ -125,7 +125,7 @@ namespace GUI.Forms.Main
             pnlSidebar.Dock = DockStyle.Left;
             pnlSidebar.Location = new Point(0, 84);
             pnlSidebar.Name = "pnlSidebar";
-            pnlSidebar.Size = new Size(240, 676);
+            pnlSidebar.Size = new Size(270, 676);
             pnlSidebar.TabIndex = 1;
             // 
             // pnlNav
@@ -135,7 +135,7 @@ namespace GUI.Forms.Main
             pnlNav.Dock = DockStyle.Fill;
             pnlNav.Location = new Point(0, 64);
             pnlNav.Name = "pnlNav";
-            pnlNav.Size = new Size(240, 612);
+            pnlNav.Size = new Size(270, 612);
             pnlNav.TabIndex = 1;
             // 
             // lblBrand
@@ -145,7 +145,7 @@ namespace GUI.Forms.Main
             lblBrand.ForeColor = Color.White;
             lblBrand.Location = new Point(0, 0);
             lblBrand.Name = "lblBrand";
-            lblBrand.Size = new Size(240, 64);
+            lblBrand.Size = new Size(270, 64);
             lblBrand.TabIndex = 0;
             lblBrand.Text = "TECH STORE POS";
             lblBrand.TextAlign = ContentAlignment.MiddleCenter;
@@ -155,9 +155,9 @@ namespace GUI.Forms.Main
             pnlContent.AutoScroll = true;
             pnlContent.BackColor = AppTheme.Background;
             pnlContent.Dock = DockStyle.Fill;
-            pnlContent.Location = new Point(240, 84);
+            pnlContent.Location = new Point(270, 84);
             pnlContent.Name = "pnlContent";
-            pnlContent.Size = new Size(1040, 676);
+            pnlContent.Size = new Size(1010, 676);
             pnlContent.TabIndex = 0;
             // 
             // MainForm
