@@ -45,6 +45,15 @@ namespace DAL.Entities
         /// <summary>Tổng tiền thanh toán cuối cùng (đã gồm VAT và trừ chiết khấu)</summary>
         public decimal TotalAmount { get; set; }
 
+        /// <summary>Số điểm đã tích từ hóa đơn này (snapshot phục vụ trả hàng & in ấn).</summary>
+        public int PointsEarned { get; set; }
+
+        /// <summary>Số điểm khách đã dùng để trừ tiền ở hóa đơn này.</summary>
+        public int PointsRedeemed { get; set; }
+
+        /// <summary>Số tiền đã trừ từ điểm (PointsRedeemed × giá trị 1 điểm).</summary>
+        public decimal PointsDiscountAmount { get; set; }
+
         /// <summary>Giao hàng (thay vì nhận tại quầy)</summary>
         public bool IsShipping { get; set; }
         public decimal ShippingFee { get; set; }
@@ -68,5 +77,6 @@ namespace DAL.Entities
         public ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
         public ICollection<InvoicePayment> Payments { get; set; } = new List<InvoicePayment>();
         public ICollection<ReturnRequest> ReturnRequests { get; set; } = new List<ReturnRequest>();
+        public ICollection<CustomerPointTransaction> PointTransactions { get; set; } = new List<CustomerPointTransaction>();
     }
 }

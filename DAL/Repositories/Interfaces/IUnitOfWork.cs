@@ -16,6 +16,7 @@ namespace DAL.Repositories.Interfaces
         IRepository<AuditLog> AuditLogs { get; }
         IRepository<Product> Products { get; }
         IRepository<Customer> Customers { get; }
+        IRepository<CustomerPointTransaction> CustomerPointTransactions { get; }
         IRepository<User> Users { get; }
         IEmployeeRepository Employees { get; }
         IAttendanceRepository Attendances { get; }

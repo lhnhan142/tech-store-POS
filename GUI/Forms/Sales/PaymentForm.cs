@@ -10,6 +10,7 @@ using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BLL.DTOs;
+using BLL.Helpers;
 using Common.Enums;
 using GUI.Services;
 
@@ -45,6 +46,13 @@ namespace GUI.Forms.Sales
         private readonly decimal _tax;
         private readonly IReadOnlyList<CartItemDTO>? _cartItems;
 
+        // Điểm thưởng có thể dùng ở đơn này
+        private readonly int _availablePoints;
+        private readonly decimal _maxPointsDiscount;
+        private int _pointsToUse;
+        private decimal _pointsDiscount;
+        private bool _updatingPoints;
+
         // Services & Real-time Auto Payment Detection
         private readonly VietQrService _qrService = new();
         private readonly SePayService _sePayService = new();
@@ -61,6 +69,11 @@ namespace GUI.Forms.Sales
         public bool PrintInvoice { get; private set; } = true;
         public ShippingInfo Shipping => _shipping;
 
+        /// <summary>Số điểm khách chọn dùng cho hóa đơn này.</summary>
+        public int PointsToUse => _pointsToUse;
+        public decimal PointsDiscountAmount => _pointsDiscount;
+        public decimal TotalAmount => _total;
+
         // Controls chính
         private Panel pnlHeader = null!;
         private Label lblHeaderTitle = null!;
@@ -72,6 +85,8 @@ namespace GUI.Forms.Sales
         private DataGridView dgvItems = null!;
         private Label lblSubtotalVal = null!;
         private Label lblDiscountVal = null!;
+        private Label lblPointsDiscountVal = null!;
+        private NumericUpDown numPoints = null!;
         private Label lblTaxVal = null!;
         private Label lblShippingVal = null!;
         private Button btnShippingSelect = null!;
@@ -111,7 +126,8 @@ namespace GUI.Forms.Sales
         }
 
         public PaymentForm(decimal total, IReadOnlyList<CartItemDTO>? cartItems, decimal discount = 0,
-            decimal tax = 0, ShippingInfo? shipping = null)
+            decimal tax = 0, ShippingInfo? shipping = null,
+            int availablePoints = 0, decimal maxPointsDiscount = 0)
         {
             _shipping = shipping ?? new ShippingInfo(false, 0, "", "");
             _baseTotal = Math.Max(0, total - (_shipping.IsShipping ? _shipping.Fee : 0));
@@ -120,6 +136,9 @@ namespace GUI.Forms.Sales
             _discount = discount;
             _tax = tax;
             _subtotal = cartItems != null && cartItems.Count > 0 ? cartItems.Sum(c => c.LineTotal) : total;
+
+            _availablePoints = Math.Max(0, availablePoints);
+            _maxPointsDiscount = Math.Max(0, maxPointsDiscount);
 
             AmountPaid = _total;
             // VietinBank qua SePay bắt buộc nội dung bắt đầu bằng SEVQR
@@ -138,6 +157,14 @@ namespace GUI.Forms.Sales
         }
 
         private static string FormatMoney(decimal amount) => amount.ToString("N0", VN) + "đ";
+
+        private decimal ShipFee => _shipping.IsShipping ? _shipping.Fee : 0;
+
+        /// <summary>Tổng cuối = tiền hàng sau chiết khấu + thuế + ship - tiền trừ từ điểm.</summary>
+        private void RecalcTotal()
+        {
+            _total = Math.Max(0, _baseTotal + ShipFee - _pointsDiscount);
+        }
 
         private static string FitText(string text, int max)
         {
@@ -380,7 +407,7 @@ namespace GUI.Forms.Sales
             var pnlSummary = new Panel
             {
                 Dock = DockStyle.Bottom,
-                Height = 262,
+                Height = 296,
                 BackColor = CardBg,
                 Padding = new Padding(0, 8, 0, 0)
             };
@@ -406,6 +433,7 @@ namespace GUI.Forms.Sales
 
             var rowSubtotal = CreateSummaryRow("Tiền hàng (Tạm tính):", out lblSubtotalVal);
             var rowDiscount = CreateSummaryRow("Chiết khấu / Giảm giá:", out lblDiscountVal);
+            var rowPoints = BuildPointsRow(out lblPointsDiscountVal);
             var rowTax = CreateSummaryRow("Thuế VAT:", out lblTaxVal);
             var rowShipping = CreateSummaryRow("Phí giao hàng:", out lblShippingVal);
 
@@ -448,6 +476,7 @@ namespace GUI.Forms.Sales
             pnlSummary.Controls.Add(rowShipping);
             pnlSummary.Controls.Add(rowTax);
             pnlSummary.Controls.Add(rowDiscount);
+            pnlSummary.Controls.Add(rowPoints);
             pnlSummary.Controls.Add(rowSubtotal);
             pnlSummary.Controls.Add(btnShippingSelect);
 
@@ -485,6 +514,109 @@ namespace GUI.Forms.Sales
             pnl.Controls.Add(lbl);
             pnl.Controls.Add(valLabel);
             return pnl;
+        }
+
+        /// <summary>Dòng nhập số điểm muốn dùng; hiện số dư và trần tiền được trừ.</summary>
+        private Panel BuildPointsRow(out Label valLabel)
+        {
+            var pnl = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 36,
+                BackColor = Color.Transparent
+            };
+
+            var hint = new Label
+            {
+                Text = _availablePoints > 0
+                    ? $"có {_availablePoints:N0} điểm • tối đa {FormatMoney(_maxPointsDiscount)}"
+                    : "Khách lẻ hoặc chưa có điểm khả dụng",
+                Font = new Font("Segoe UI", 8.5F),
+                ForeColor = TextMuted,
+                Dock = DockStyle.Fill,
+                TextAlign = ContentAlignment.MiddleLeft,
+                AutoEllipsis = true
+            };
+
+            numPoints = new NumericUpDown
+            {
+                Dock = DockStyle.Right,
+                Width = 110,
+                Minimum = 0,
+                Maximum = _availablePoints,
+                ThousandsSeparator = true,
+                DecimalPlaces = 0,
+                Enabled = _availablePoints > 0,
+                Font = new Font("Segoe UI Semibold", 10F),
+                ForeColor = OceanPrimary,
+                BackColor = Color.White
+            };
+            numPoints.ValueChanged += NumPoints_ValueChanged;
+
+            var lbl = new Label
+            {
+                Text = "Dùng điểm thưởng:",
+                Font = new Font("Segoe UI", 9.5F),
+                ForeColor = TextMuted,
+                Dock = DockStyle.Left,
+                AutoSize = true
+            };
+
+            valLabel = new Label
+            {
+                Text = "0đ",
+                Font = new Font("Segoe UI Semibold", 9.5F),
+                ForeColor = SuccessGreen,
+                Dock = DockStyle.Right,
+                AutoSize = true,
+                TextAlign = ContentAlignment.MiddleRight
+            };
+
+            // Thứ tự add quyết định z-order khi Dock: Left/Right được xếp trước, Fill lấy phần còn lại.
+            pnl.Controls.Add(hint);
+            pnl.Controls.Add(valLabel);
+            pnl.Controls.Add(numPoints);
+            pnl.Controls.Add(lbl);
+            return pnl;
+        }
+
+        private void NumPoints_ValueChanged(object? sender, EventArgs e)
+        {
+            if (_updatingPoints || lblTotalHighlight == null || lblPointsDiscountVal == null || numPoints == null) return;
+
+            int requested = (int)numPoints.Value;
+            decimal discount = LoyaltyRules.RedeemAmount(requested);
+
+            // Không cho trừ quá tiền hàng sau chiết khấu của đơn này.
+            if (discount > _maxPointsDiscount)
+            {
+                requested = (int)Math.Floor(_maxPointsDiscount / LoyaltyRules.VndPerRedeemPoint);
+                discount = LoyaltyRules.RedeemAmount(requested);
+                _updatingPoints = true;
+                numPoints.Value = requested;
+                _updatingPoints = false;
+            }
+
+            _pointsToUse = requested;
+            _pointsDiscount = discount;
+            RecalcTotal();
+
+            lblPointsDiscountVal.Text = _pointsDiscount > 0 ? "-" + FormatMoney(_pointsDiscount) : "0đ";
+            lblTotalHighlight.Text = FormatMoney(_total);
+
+            AmountPaid = _total;
+            if (txtPaid == null || pnlChangeCard == null) return;
+            txtPaid.Text = _total.ToString("N0", VN);
+            UpdateCashCalculations();
+
+            // Chuyển khoản: mã QR/Cổng thanh toán cần số tiền mới.
+            if (SelectedMethod == PaymentMethod.Transfer && !_isPaymentCompleted)
+            {
+                _sePayTimer.Stop();
+                _isPaymentCompleted = false;
+                LoadVietQrAsync();
+                _sePayTimer.Start();
+            }
         }
 
         private Panel BuildRightPaymentPanel()
@@ -1053,7 +1185,7 @@ namespace GUI.Forms.Sales
             if (dlg.ShowDialog(this) != DialogResult.OK) return;
 
             _shipping = dlg.Result;
-            _total = _baseTotal + (_shipping.IsShipping ? _shipping.Fee : 0);
+            RecalcTotal();
             AmountPaid = _total;
             ApplyData();
             UpdateCashCalculations();
@@ -1063,6 +1195,7 @@ namespace GUI.Forms.Sales
         {
             lblSubtotalVal.Text = FormatMoney(_subtotal);
             lblDiscountVal.Text = _discount > 0 ? "-" + FormatMoney(_discount) : "0đ";
+            lblPointsDiscountVal.Text = _pointsDiscount > 0 ? "-" + FormatMoney(_pointsDiscount) : "0đ";
             lblTaxVal.Text = FormatMoney(_tax);
             lblShippingVal.Text = _shipping.IsShipping ? FormatMoney(_shipping.Fee) : "0đ";
             btnShippingSelect.Text = _shipping.IsShipping

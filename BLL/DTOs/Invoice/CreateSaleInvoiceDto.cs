@@ -15,7 +15,17 @@ namespace BLL.DTOs.Invoice
         bool IsShipping = false,
         decimal ShippingFee = 0,
         string? ShippingAddress = null,
-        string? Note = null
+        string? Note = null,
+        int PointsToUse = 0,
+        decimal PointsDiscountAmount = 0
+    );
+
+    /// <summary>Kết quả tạo hóa đơn POS, kèm điểm đã tích/đã dùng trong cùng transaction.</summary>
+    public sealed record SaleInvoiceResultDto(
+        string InvoiceNo,
+        int EarnedPoints,
+        int RedeemedPoints,
+        int BalanceAfter
     );
 
     /// <summary>

@@ -1,17 +1,48 @@
 -- ==========================================
 -- TẠO CƠ SỞ DỮ LIỆU
+-- Chạy được lần đầu và có thể chạy lại an toàn.
 -- ==========================================
-CREATE DATABASE PhuKienMayTinhDB;
+IF DB_ID(N'PhuKienMayTinhDB') IS NULL
+BEGIN
+    CREATE DATABASE PhuKienMayTinhDB;
+END;
 GO
 
 USE PhuKienMayTinhDB;
 GO
+
+-- =============================================================
+-- Nâng cấp an toàn cho CSDL cũ: tạo cột nếu chưa tồn tại
+-- =============================================================
+IF OBJECT_ID(N'dbo.Invoices', N'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH(N'dbo.Invoices', N'PointsEarned') IS NULL
+        ALTER TABLE dbo.Invoices ADD PointsEarned INT NOT NULL CONSTRAINT DF_Invoices_PointsEarned DEFAULT 0;
+    IF COL_LENGTH(N'dbo.Invoices', N'PointsRedeemed') IS NULL
+        ALTER TABLE dbo.Invoices ADD PointsRedeemed INT NOT NULL CONSTRAINT DF_Invoices_PointsRedeemed DEFAULT 0;
+    IF COL_LENGTH(N'dbo.Invoices', N'PointsDiscountAmount') IS NULL
+        ALTER TABLE dbo.Invoices ADD PointsDiscountAmount DECIMAL(18,2) NOT NULL CONSTRAINT DF_Invoices_PointsDiscountAmount DEFAULT 0;
+END;
+
+IF OBJECT_ID(N'dbo.Customers', N'U') IS NOT NULL
+BEGIN
+    IF COL_LENGTH(N'dbo.Customers', N'RewardPoints') IS NULL
+        ALTER TABLE dbo.Customers ADD RewardPoints INT NOT NULL CONSTRAINT DF_Customers_RewardPoints DEFAULT 0;
+    IF COL_LENGTH(N'dbo.Customers', N'RowVersion') IS NULL
+        ALTER TABLE dbo.Customers ADD RowVersion ROWVERSION NOT NULL;
+END;
+GO
+
+-- =============================================================
+-- TẠO BẢNG AN TOÀN: chỉ tạo nếu bảng chưa tồn tại
+-- =============================================================
 
 -- ==========================================
 -- 1. TẠO BẢNG (SCHEMA)
 -- ==========================================
 
 -- Bảng Roles (Phân quyền)
+IF OBJECT_ID(N'dbo.Roles', N'U') IS NULL
 CREATE TABLE Roles (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(50) NOT NULL,
@@ -20,6 +51,7 @@ CREATE TABLE Roles (
 );
 
 -- Bảng Users (Tài khoản/Nhân viên)
+IF OBJECT_ID(N'dbo.Users', N'U') IS NULL
 CREATE TABLE Users (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Username NVARCHAR(50) NOT NULL,
@@ -33,6 +65,7 @@ CREATE TABLE Users (
 );
 
 -- Bảng Attendances (Chấm công)
+IF OBJECT_ID(N'dbo.Attendances', N'U') IS NULL
 CREATE TABLE Attendances (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -45,6 +78,7 @@ CREATE TABLE Attendances (
 );
 
 -- Bảng Categories (Danh mục sản phẩm)
+IF OBJECT_ID(N'dbo.Categories', N'U') IS NULL
 CREATE TABLE Categories (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(100) NOT NULL,
@@ -53,6 +87,7 @@ CREATE TABLE Categories (
 );
 
 -- Bảng Brands (Thương hiệu)
+IF OBJECT_ID(N'dbo.Brands', N'U') IS NULL
 CREATE TABLE Brands (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(100) NOT NULL,
@@ -61,6 +96,7 @@ CREATE TABLE Brands (
 );
 
 -- Bảng Products (Sản phẩm)
+IF OBJECT_ID(N'dbo.Products', N'U') IS NULL
 CREATE TABLE Products (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(200) NOT NULL,
@@ -77,6 +113,7 @@ CREATE TABLE Products (
 );
 
 -- Bảng ProductSpecifications (Thông số kỹ thuật sản phẩm: Socket, DDR4/DDR5, Công suất...)
+IF OBJECT_ID(N'dbo.ProductSpecifications', N'U') IS NULL
 CREATE TABLE ProductSpecifications (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     ProductId INT NOT NULL,
@@ -85,9 +122,11 @@ CREATE TABLE ProductSpecifications (
     Ordering INT NOT NULL DEFAULT 0,
     CONSTRAINT FK_ProductSpecifications_Products FOREIGN KEY (ProductId) REFERENCES Products(Id) ON DELETE CASCADE
 );
-CREATE INDEX IX_ProductSpecifications_ProductId ON ProductSpecifications(ProductId, Ordering);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_ProductSpecifications_ProductId' AND object_id = OBJECT_ID('dbo.ProductSpecifications'))
+    CREATE INDEX IX_ProductSpecifications_ProductId ON ProductSpecifications(ProductId, Ordering);
 
 -- Bảng Suppliers (Nhà cung cấp)
+IF OBJECT_ID(N'dbo.Suppliers', N'U') IS NULL
 CREATE TABLE Suppliers (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(100) NOT NULL,
@@ -98,6 +137,7 @@ CREATE TABLE Suppliers (
 );
 
 -- Bảng InventoryReceipts (Phiếu nhập kho)
+IF OBJECT_ID(N'dbo.InventoryReceipts', N'U') IS NULL
 CREATE TABLE InventoryReceipts (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     SupplierId INT NOT NULL,
@@ -111,6 +151,7 @@ CREATE TABLE InventoryReceipts (
 );
 
 -- Bảng InventoryReceiptDetails (Chi tiết nhập kho)
+IF OBJECT_ID(N'dbo.InventoryReceiptDetails', N'U') IS NULL
 CREATE TABLE InventoryReceiptDetails (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     ReceiptId INT NOT NULL,
@@ -122,6 +163,7 @@ CREATE TABLE InventoryReceiptDetails (
 );
 
 -- Bảng StockIssues (Phiếu xuất kho)
+IF OBJECT_ID(N'dbo.StockIssues', N'U') IS NULL
 CREATE TABLE StockIssues (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -134,6 +176,7 @@ CREATE TABLE StockIssues (
 );
 
 -- Bảng StockIssueDetails (Chi tiết xuất kho)
+IF OBJECT_ID(N'dbo.StockIssueDetails', N'U') IS NULL
 CREATE TABLE StockIssueDetails (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     IssueId INT NOT NULL,
@@ -144,6 +187,7 @@ CREATE TABLE StockIssueDetails (
 );
 
 -- Bảng StockTakes (Phiếu kiểm kê)
+IF OBJECT_ID(N'dbo.StockTakes', N'U') IS NULL
 CREATE TABLE StockTakes (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     UserId INT NOT NULL,
@@ -155,6 +199,7 @@ CREATE TABLE StockTakes (
 );
 
 -- Bảng StockTakeDetails (Chi tiết kiểm kê)
+IF OBJECT_ID(N'dbo.StockTakeDetails', N'U') IS NULL
 CREATE TABLE StockTakeDetails (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     StockTakeId INT NOT NULL,
@@ -166,16 +211,19 @@ CREATE TABLE StockTakeDetails (
 );
 
 -- Bảng Customers (Khách hàng)
+IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL
 CREATE TABLE Customers (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     Name NVARCHAR(100) NOT NULL,
     Phone NVARCHAR(20) NOT NULL,
     RewardPoints INT NOT NULL DEFAULT 0,
+    RowVersion ROWVERSION NOT NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
     UpdatedAt DATETIME2 NULL
 );
 
 -- Bảng Orders (Hóa đơn bán hàng)
+IF OBJECT_ID(N'dbo.Orders', N'U') IS NULL
 CREATE TABLE Orders (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     CustomerId INT NULL,
@@ -192,6 +240,7 @@ CREATE TABLE Orders (
 );
 
 -- Bảng OrderDetails (Chi tiết hóa đơn)
+IF OBJECT_ID(N'dbo.OrderDetails', N'U') IS NULL
 CREATE TABLE OrderDetails (
     Id INT IDENTITY(1,1) PRIMARY KEY,
     OrderId INT NOT NULL,
@@ -355,6 +404,9 @@ BEGIN
         SubTotal DECIMAL(15,2) NOT NULL DEFAULT 0,
         DiscountAmount DECIMAL(15,2) NOT NULL DEFAULT 0,
         TotalAmount DECIMAL(15,2) NOT NULL DEFAULT 0,
+        PointsEarned INT NOT NULL DEFAULT 0,
+        PointsRedeemed INT NOT NULL DEFAULT 0,
+        PointsDiscountAmount DECIMAL(18,2) NOT NULL DEFAULT 0,
         IsShipping BIT NOT NULL DEFAULT 0,
         ShippingFee DECIMAL(18,2) NOT NULL DEFAULT 0,
         ShippingAddress NVARCHAR(500) NULL,
@@ -374,6 +426,36 @@ BEGIN
     CREATE INDEX IX_Invoices_CreatedAt ON Invoices(CreatedAt);
     CREATE INDEX IX_Invoices_CustomerId ON Invoices(CustomerId);
     CREATE INDEX IX_Invoices_Status ON Invoices(Status);
+END;
+
+-- Bảng sổ cái biến động điểm thưởng
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'CustomerPointTransactions')
+BEGIN
+    CREATE TABLE CustomerPointTransactions (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        CustomerId INT NOT NULL,
+        InvoiceId INT NULL,
+        Type INT NOT NULL,
+        PointsDelta INT NOT NULL,
+        BalanceAfter INT NOT NULL,
+        ReferenceType NVARCHAR(60) NULL,
+        ReferenceId INT NULL,
+        Note NVARCHAR(500) NULL,
+        CreatedByUserId INT NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+        CONSTRAINT FK_CustomerPointTransactions_Customers
+            FOREIGN KEY (CustomerId) REFERENCES Customers(Id) ON DELETE CASCADE,
+        CONSTRAINT FK_CustomerPointTransactions_Invoices
+            FOREIGN KEY (InvoiceId) REFERENCES Invoices(Id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IX_CustomerPointTransactions_CustomerId_CreatedAt
+        ON CustomerPointTransactions(CustomerId, CreatedAt);
+    CREATE INDEX IX_CustomerPointTransactions_InvoiceId
+        ON CustomerPointTransactions(InvoiceId);
+    CREATE UNIQUE INDEX IX_CustomerPointTransactions_Reference_Unique
+        ON CustomerPointTransactions(ReferenceType, ReferenceId, Type)
+        WHERE ReferenceType IS NOT NULL;
 END;
 
 -- Bảng InvoiceItems (Chi tiết dòng hàng trong hóa đơn)
@@ -718,6 +800,231 @@ BEGIN
     (7, 7, CAST(DATEADD(day, -2, GETDATE()) AS DATE), '08:00', '17:00', 8.0, 0, 0, N'Đúng giờ'),
     (8, 8, CAST(DATEADD(day, -2, GETDATE()) AS DATE), '08:00', '17:00', 8.0, 0, 0, N'Đúng giờ');
 END;
+GO
+
+-- ==========================================
+-- DỮ LIỆU MẪU BỔ SUNG PHONG PHÚ
+-- Không thêm/sửa bảng Products trong block này.
+-- ==========================================
+
+-- Khách hàng bổ sung: đủ điểm Đồng/Bạc/Vàng/Kim Cương
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0901111001')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Nguyễn Minh Anh', '0901111001', 35);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0902222002')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Trần Quốc Bảo', '0902222002', 180);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0903333003')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Lê Thị Hoa', '0903333003', 620);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0904444004')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Phạm Văn Đức', '0904444004', 1080);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0905555005')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Võ Thanh Hà', '0905555005', 860);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0906666006')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Hồ Gia Khang', '0906666006', 45);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0907777007')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Ngô Mai Linh', '0907777007', 240);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0908888008')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Bùi Quang Minh', '0908888008', 420);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0909999009')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Đặng Thu Trang', '0909999009', 1250);
+IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0910101010')
+    INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Vũ Hải Nam', '0910101010', 75);
+
+-- Hóa đơn mẫu đã thanh toán
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1001')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1001', c.Id, 3, N'Paid', N'Sale', 2450000, 50000, 2400000, 24, 0, 0, 0, 0, NULL,
+           '2026-11-02 09:15:00'
+    FROM Customers c WHERE c.Phone = '0901111001';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Transfer', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1001';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1002')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1002', c.Id, 3, N'Paid', N'Sale', 890000, 0, 890000, 8, 0, 0, 0, 0, NULL,
+           '2026-11-03 13:40:00'
+    FROM Customers c WHERE c.Phone = '0902222002';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Cash', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1002';
+END;
+
+-- Hóa đơn có dùng điểm
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1003')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1003', c.Id, 4, N'Paid', N'Sale', 3200000, 200000, 3040000, 30, 100, 100000, 1, 40000,
+           N'123 Nguyễn Trãi, Quận 5, TP.HCM', '2026-11-05 10:05:00'
+    FROM Customers c WHERE c.Phone = '0903333003';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Card', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1003';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1004')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1004', c.Id, 3, N'Paid', N'Sale', 6500000, 300000, 6200000, 62, 0, 0, 0, 0, NULL,
+           '2026-11-06 16:25:00'
+    FROM Customers c WHERE c.Phone = '0904444004';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Transfer', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1004';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1005')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1005', c.Id, 4, N'PartiallyReturned', N'Sale', 1800000, 100000, 1700000, 17, 50, 50000, 0, 0, NULL,
+           '2026-11-08 11:10:00'
+    FROM Customers c WHERE c.Phone = '0905555005';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Cash', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1005';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1006')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1006', c.Id, 3, N'FullyReturned', N'Sale', 1200000, 0, 1200000, 12, 0, 0, 0, 0, NULL,
+           '2026-11-09 15:30:00'
+    FROM Customers c WHERE c.Phone = '0906666006';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'EWallet', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1006';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1007')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1007', c.Id, 3, N'Paid', N'Sale', 3600000, 600000, 3050000, 30, 200, 200000, 1, 50000,
+           N'45 Điện Biên Phủ, Quận 1, TP.HCM', '2026-11-10 08:50:00'
+    FROM Customers c WHERE c.Phone = '0907777007';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Transfer', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1007';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1008')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1008', c.Id, 4, N'Paid', N'Sale', 1450000, 50000, 1400000, 14, 0, 0, 0, 0, NULL,
+           '2026-11-11 17:20:00'
+    FROM Customers c WHERE c.Phone = '0908888008';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Card', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1008';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1009')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress, CreatedAt)
+    SELECT N'HD-2026-1009', c.Id, 3, N'Paid', N'Sale', 5200000, 200000, 5000000, 50, 300, 300000, 0, 0, NULL,
+           '2026-11-12 09:45:00'
+    FROM Customers c WHERE c.Phone = '0909999009';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Transfer', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1009';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM Invoices WHERE InvoiceNo = 'HD-2026-1010')
+BEGIN
+    INSERT INTO Invoices
+        (InvoiceNo, CustomerId, CreatedByUserId, Status, Type, SubTotal, DiscountAmount, TotalAmount,
+         PointsEarned, PointsRedeemed, PointsDiscountAmount, IsShipping, ShippingFee, ShippingAddress,
+         CancelReason, CancelledAt, CancelledByUserId, CreatedAt)
+    SELECT N'HD-2026-1010', c.Id, 3, N'Cancelled', N'Sale', 750000, 0, 750000, 0, 0, 0, 0, 0, NULL,
+           N'Khách đổi ý không nhận hàng', '2026-11-13 14:10:00', 2, '2026-11-13 13:55:00'
+    FROM Customers c WHERE c.Phone = '0910101010';
+
+    INSERT INTO InvoicePayments (InvoiceId, Method, Amount, PaidAt)
+    SELECT Id, N'Cash', TotalAmount, CreatedAt FROM Invoices WHERE InvoiceNo = 'HD-2026-1010';
+END;
+
+-- Chi tiết dòng hàng mẫu cho các hóa đơn mới (không tạo mới sản phẩm)
+IF EXISTS (SELECT 1 FROM Invoices i WHERE i.InvoiceNo LIKE 'HD-2026-10%' AND NOT EXISTS
+            (SELECT 1 FROM InvoiceItems ii WHERE ii.InvoiceId = i.Id))
+BEGIN
+    DECLARE @seedP1 INT = (SELECT TOP 1 Id FROM Products ORDER BY Id);
+    DECLARE @seedPName1 NVARCHAR(250) = (SELECT Name FROM Products WHERE Id = @seedP1);
+
+    INSERT INTO InvoiceItems
+        (InvoiceId, ProductId, ProductName, Qty, UnitPrice, DiscountAlloc, LineTotal, ReturnedQty, IsReturnable)
+    SELECT i.Id, @seedP1, @seedPName1, 1,
+           i.SubTotal - i.DiscountAmount,
+           i.DiscountAmount,
+           i.SubTotal - i.DiscountAmount,
+           CASE WHEN i.Status = N'FullyReturned' THEN 1 ELSE 0 END,
+           1
+    FROM Invoices i
+    WHERE i.InvoiceNo LIKE 'HD-2026-10%'
+      AND NOT EXISTS (SELECT 1 FROM InvoiceItems ii WHERE ii.InvoiceId = i.Id);
+END;
+
+-- Sổ cái điểm tích cho các hóa đơn mới
+INSERT INTO CustomerPointTransactions
+    (CustomerId, InvoiceId, Type, PointsDelta, BalanceAfter, ReferenceType, ReferenceId, Note, CreatedByUserId, CreatedAt)
+SELECT i.CustomerId, i.Id, 0, i.PointsEarned,
+       COALESCE(c.RewardPoints, 0) + i.PointsEarned,
+       'Invoice', i.Id, N'Tích điểm từ hóa đơn ' + i.InvoiceNo, i.CreatedByUserId, i.CreatedAt
+FROM Invoices i
+JOIN Customers c ON c.Id = i.CustomerId
+WHERE i.InvoiceNo LIKE 'HD-2026-10%'
+  AND i.PointsEarned > 0
+  AND i.Status = N'Paid'
+  AND NOT EXISTS (
+      SELECT 1 FROM CustomerPointTransactions cpt
+      WHERE cpt.ReferenceType = 'Invoice' AND cpt.ReferenceId = i.Id AND cpt.Type = 0);
+
+-- Sổ cái điểm cho hai hóa đơn dùng điểm
+IF NOT EXISTS (
+    SELECT 1 FROM CustomerPointTransactions cpt
+    JOIN Invoices i ON i.Id = cpt.InvoiceId
+    WHERE i.InvoiceNo = 'HD-2026-1003' AND cpt.Type = 1)
+BEGIN
+    DECLARE @inv3 INT = (SELECT Id FROM Invoices WHERE InvoiceNo = 'HD-2026-1003');
+    DECLARE @c3 INT = (SELECT CustomerId FROM Invoices WHERE Id = @inv3);
+    IF @c3 IS NOT NULL
+        INSERT INTO CustomerPointTransactions
+            (CustomerId, InvoiceId, Type, PointsDelta, BalanceAfter, ReferenceType, ReferenceId, Note, CreatedByUserId, CreatedAt)
+        VALUES (@c3, @inv3, 1, -100, 520, 'Invoice', @inv3, N'Sử dụng điểm trừ 100.000đ', 4, '2026-11-05 10:05:00');
+END;
+
+IF NOT EXISTS (
+    SELECT 1 FROM CustomerPointTransactions cpt
+    JOIN Invoices i ON i.Id = cpt.InvoiceId
+    WHERE i.InvoiceNo = 'HD-2026-1007' AND cpt.Type = 1)
+BEGIN
+    DECLARE @inv7 INT = (SELECT Id FROM Invoices WHERE InvoiceNo = 'HD-2026-1007');
+    DECLARE @c7 INT = (SELECT CustomerId FROM Invoices WHERE Id = @inv7);
+    IF @c7 IS NOT NULL
+        INSERT INTO CustomerPointTransactions
+            (CustomerId, InvoiceId, Type, PointsDelta, BalanceAfter, ReferenceType, ReferenceId, Note, CreatedByUserId, CreatedAt)
+        VALUES (@c7, @inv7, 1, -200, 40, 'Invoice', @inv7, N'Sử dụng điểm trừ 200.000đ', 3, '2026-11-10 08:50:00');
+END;
+
+PRINT N'Đã bổ sung dữ liệu seed cho khách hàng, hóa đơn và sổ điểm.';
 GO
 
 

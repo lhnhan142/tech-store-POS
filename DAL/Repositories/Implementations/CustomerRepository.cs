@@ -54,18 +54,5 @@ namespace DAL.Repositories.Implementations
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
 
-        public async Task<int> AddPointsAsync(int customerId, int points)
-        {
-            if (points <= 0) return 0;
-            var customer = await _dbSet.FindAsync(customerId);
-            if (customer != null)
-            {
-                customer.RewardPoints += points;
-                customer.UpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
-                return customer.RewardPoints;
-            }
-            return 0;
-        }
     }
 }

@@ -1,4 +1,5 @@
 using BLL.DTOs.Customer;
+using BLL.Helpers;
 using BLL.Services.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -366,7 +367,7 @@ namespace GUI.Forms.Customers
             try
             {
                 var list = await _customerService.GetAllCustomersAsync();
-                _allCustomers = list.Where(c => c.Phone != "0000000000").ToList();
+                _allCustomers = list.Where(c => c.Phone != LoyaltyRules.WalkInPhone).ToList();
                 FilterList();
             }
             catch (Exception ex)

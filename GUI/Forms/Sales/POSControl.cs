@@ -11,8 +11,10 @@ using System.Windows.Forms;
 using BLL.DTOs;
 using BLL.DTOs.Customer;
 using BLL.DTOs.Invoice;
+using BLL.Helpers;
 using BLL.Services.Interfaces;
 using GUI.Forms.Customers;
+using GUI.Services;
 using GUI.UserControls;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -192,9 +194,21 @@ namespace GUI.Forms.Sales
                 c.Dispose();
             }
 
+            // Chỉ cho phép lọc khi đã chọn một danh mục linh kiện cụ thể.
+            // Ở chip "Tất cả" (categoryId = 0) ẩn toàn bộ bộ lọc và xóa sạch trạng thái lọc.
+            if (_selectedCategoryId == 0)
+            {
+                _facets.Clear();
+                _selectedBrand = "";
+                pnlFacets.Visible = false;
+                pnlFacets.ResumeLayout(true);
+                return;
+            }
+            pnlFacets.Visible = true;
+
             // Thứ tự lọc: Danh mục (chip) -> Thương hiệu -> Thông số của đúng hãng đó.
             var inCategory = _allProducts
-                .Where(p => _selectedCategoryId == 0 || p.CategoryId == _selectedCategoryId)
+                .Where(p => p.CategoryId == _selectedCategoryId)
                 .ToList();
 
             var brands = inCategory.Where(p => !string.IsNullOrWhiteSpace(p.BrandName))
@@ -598,17 +612,20 @@ namespace GUI.Forms.Sales
             string keyword = Normalize(txtSearch.Text.Trim());
             if (resetPage) _visibleCardCount = CardsPerPage; // mỗi lần lọc/tìm kiếm bắt đầu từ trang đầu
 
+            // Bộ lọc hãng/thông số chỉ có hiệu lực khi đang ở một danh mục cụ thể.
+            bool useFacets = _selectedCategoryId != 0;
+
             var result = _allProducts.Where(p =>
                 (_selectedCategoryId == 0 || p.CategoryId == _selectedCategoryId) &&
-                (_selectedBrand.Length == 0 ||
+                (!useFacets || _selectedBrand.Length == 0 ||
                  string.Equals(p.BrandName, _selectedBrand, StringComparison.OrdinalIgnoreCase)) &&
                 (keyword.Length == 0 ||
                  Normalize(p.Name).Contains(keyword) ||
                  p.Barcode.Contains(keyword)) &&
-                _facets.All(f => string.IsNullOrEmpty(f.Value) ||
+                (!useFacets || _facets.All(f => string.IsNullOrEmpty(f.Value) ||
                     (p.Specs != null &&
                      p.Specs.TryGetValue(f.Key, out var v) &&
-                     string.Equals(v, f.Value, StringComparison.OrdinalIgnoreCase)))).ToList();
+                     string.Equals(v, f.Value, StringComparison.OrdinalIgnoreCase))))).ToList();
 
             RenderProducts(result);
         }
@@ -1165,6 +1182,23 @@ namespace GUI.Forms.Sales
                 c.Width = w;
         }
 
+        /// <summary>In hóa đơn sau khi bán. Lỗi máy in không được làm hỏng nghiệp vụ đã lưu.</summary>
+        private async Task TryPrintInvoiceAsync(string invoiceNo)
+        {
+            try
+            {
+                if (Program.ServiceProvider == null) return;
+                using var scope = Program.ServiceProvider.CreateScope();
+                var invoiceService = scope.ServiceProvider.GetRequiredService<IInvoiceService>();
+                var detail = await invoiceService.GetDetailByNoAsync(invoiceNo);
+                new InvoicePrintService().Print(detail);
+            }
+            catch
+            {
+                // Hóa đơn và điểm đã lưu xong; chỉ bỏ qua lỗi in.
+            }
+        }
+
         private async void BtnPay_Click(object? sender, EventArgs e)
         {
             if (_cart.Count == 0)
@@ -1176,17 +1210,29 @@ namespace GUI.Forms.Sales
 
             decimal total = CalcTotal();
 
-            using var frm = new PaymentForm(total, _cart, _discount, _tax, _shipping);
+            // Khách có tài khoản mới được dùng điểm. Trần điểm = số dư và tiền hàng sau chiết khấu.
+            bool canUsePoints = _selectedCustomer != null &&
+                                LoyaltyRules.IsLoyaltyCustomer(_selectedCustomer.Id, _selectedCustomer.Phone);
+            int availablePoints = canUsePoints ? _selectedCustomer!.RewardPoints : 0;
+            decimal goodsAfterDiscount = Math.Max(0, _cart.Sum(x => x.LineTotal) - _discount);
+            decimal maxPointsDiscount = LoyaltyRules.RedeemAmount(
+                LoyaltyRules.MaxUsablePoints(availablePoints, goodsAfterDiscount));
+
+            using var frm = new PaymentForm(total, _cart, _discount, _tax, _shipping,
+                availablePoints, maxPointsDiscount);
             if (frm.ShowDialog(this) != DialogResult.OK) return;
 
-            // Người dùng chọn địa chỉ/phí ship ngay trên màn hình thanh toán.
+            // Người dùng chọn địa chỉ/phí ship và số điểm muốn dùng ngay trên form thanh toán.
             _shipping = frm.Shipping;
-            total = CalcTotal(); // phí ship có thể đổi trong form thanh toán
+            total = frm.TotalAmount;      // đã trừ tiền tương ứng với điểm dùng
+            int pointsToUse = frm.PointsToUse;
+            decimal pointsDiscount = frm.PointsDiscountAmount;
             RefreshCart();
 
             string invoiceNo = "";
             int earnedPoints = 0;
-            bool pointsFailed = false;
+            int redeemedPoints = 0;
+            int pointsBalance = 0;
             string customerDisplayName = _selectedCustomer?.Name ?? "Khách lẻ";
 
             try
@@ -1246,11 +1292,17 @@ namespace GUI.Forms.Sales
                         IsShipping: _shipping.IsShipping,
                         ShippingFee: _shipping.IsShipping ? _shipping.Fee : 0,
                         ShippingAddress: _shipping.IsShipping ? _shipping.Address : null,
-                        Note: string.IsNullOrWhiteSpace(_shipping.Note) ? null : _shipping.Note
+                        Note: string.IsNullOrWhiteSpace(_shipping.Note) ? null : _shipping.Note,
+                        PointsToUse: pointsToUse,
+                        PointsDiscountAmount: pointsDiscount
                     );
 
-                    // Chỉ lưu hóa đơn trong try này. Nếu lỗi ở đây mới coi là thanh toán thất bại.
-                    invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
+                    // Hóa đơn, tồn kho và điểm được lưu trong CÙNG transaction.
+                    var result = await invoiceService.CreateSaleInvoiceAsync(dto);
+                    invoiceNo = result.InvoiceNo;
+                    earnedPoints = result.EarnedPoints;
+                    redeemedPoints = result.RedeemedPoints;
+                    pointsBalance = result.BalanceAfter;
                 }
             }
             catch (Exception ex)
@@ -1260,29 +1312,15 @@ namespace GUI.Forms.Sales
                 return;
             }
 
-            // Cộng điểm là bước phụ: hóa đơn đã lưu thành công thì không được báo lỗi thanh toán,
-            // nếu không cashier sẽ bấm lại và tạo hóa đơn trùng.
-            if (_selectedCustomer != null && _selectedCustomer.Id != WalkInCustomerId &&
-                _selectedCustomer.Phone != "0000000000" && Program.ServiceProvider != null)
-            {
-                try
-                {
-                    using var pointScope = Program.ServiceProvider.CreateScope();
-                    var customerService = pointScope.ServiceProvider.GetRequiredService<ICustomerService>();
-                    earnedPoints = await customerService.EarnRewardPointsAsync(_selectedCustomer.Id, total);
-                }
-                catch
-                {
-                    pointsFailed = true;
-                    earnedPoints = 0;
-                }
-            }
+            if (canUsePoints && _selectedCustomer != null)
+                _selectedCustomer.RewardPoints = pointsBalance;
 
-            string pointsNotice = pointsFailed
-                ? "\n⚠ Không cộng được điểm thưởng. Vui lòng liên hệ quản lý để điều chỉnh."
-                : earnedPoints > 0
-                    ? $"\n⭐ Tích điểm: {_selectedCustomer!.Name} được cộng +{earnedPoints} điểm thưởng (Tổng điểm: {_selectedCustomer.RewardPoints + earnedPoints} ⭐)!"
-                    : "";
+            var pointNotes = new List<string>();
+            if (earnedPoints > 0) pointNotes.Add($"tích +{earnedPoints} điểm");
+            if (redeemedPoints > 0) pointNotes.Add($"đã dùng {redeemedPoints} điểm (trừ {Money(pointsDiscount)})");
+            string pointsNotice = pointNotes.Count > 0
+                ? $"\n⭐ Điểm thưởng: {string.Join(", ", pointNotes)}. Số dư hiện có: {pointsBalance:N0} ⭐"
+                : "";
 
             string shippingNotice = _shipping.IsShipping
                 ? $"\nGiao hàng: {_shipping.Address}\nPhí ship: {Money(_shipping.Fee)}" +
@@ -1298,6 +1336,8 @@ namespace GUI.Forms.Sales
                 shippingNotice + pointsNotice + "\n\n" +
                 "Hóa đơn đã được lưu vào hệ thống và trừ tồn kho thành công.",
                 "Thanh toán hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+            if (frm.PrintInvoice) await TryPrintInvoiceAsync(invoiceNo);
 
             // Xóa giỏ hàng và làm mới tồn kho
             _cart.Clear();

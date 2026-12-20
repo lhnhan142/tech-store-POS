@@ -1,4 +1,5 @@
 using BLL.DTOs.Customer;
+using BLL.Helpers;
 using BLL.Services.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -1484,7 +1485,7 @@ namespace GUI.Forms.Customers
                 int? targetId = selectCustomerId ?? _selectedCustomer?.Id;
 
                 var list = await _customerService.GetAllCustomersAsync();
-                _allCustomers = list.Where(c => c.Phone != "0000000000").ToList();
+                _allCustomers = list.Where(c => c.Phone != LoyaltyRules.WalkInPhone).ToList();
 
                 var stats = await _customerService.GetDetailedStatsAsync();
                 lblKpiTotalVal.Text = stats.TotalCustomers.ToString("N0", Vi);
@@ -1535,12 +1536,15 @@ namespace GUI.Forms.Customers
                                c.Phone.Contains(kw) ||
                                c.CustomerCode.ToLowerInvariant().Contains(kw);
 
+                int silver = LoyaltyRules.Settings.SilverThreshold;
+                int gold = LoyaltyRules.Settings.GoldThreshold;
+                int diamond = LoyaltyRules.Settings.DiamondThreshold;
                 bool matchTier = tierIdx switch
                 {
-                    1 => c.RewardPoints < 100,
-                    2 => c.RewardPoints >= 100 && c.RewardPoints < 500,
-                    3 => c.RewardPoints >= 500 && c.RewardPoints < 1000,
-                    4 => c.RewardPoints >= 1000,
+                    1 => c.RewardPoints < silver,
+                    2 => c.RewardPoints >= silver && c.RewardPoints < gold,
+                    3 => c.RewardPoints >= gold && c.RewardPoints < diamond,
+                    4 => c.RewardPoints >= diamond,
                     _ => true
                 };
 
@@ -2156,45 +2160,48 @@ namespace GUI.Forms.Customers
         // =========================================================================
         private static (string Label, int Percent, string SubText) CalculateTierProgress(int points)
         {
-            if (points >= 1000)
-                return ("Đã đạt hạng cao nhất: Kim Cương", 100, "Đã mở khóa toàn bộ ưu đãi hạng Kim Cương");
+            int silver = LoyaltyRules.Settings.SilverThreshold;
+            int gold = LoyaltyRules.Settings.GoldThreshold;
+            int diamond = LoyaltyRules.Settings.DiamondThreshold;
+
+            if (points >= diamond)
+                return ($"Đã đạt hạng cao nhất: {LoyaltyRules.TierName(points)}", 100,
+                        $"Đã mở khóa toàn bộ ưu đãi hạng {LoyaltyRules.TierName(points)}");
 
             int nextTarget;
             string nextName;
             int prevFloor;
 
-            if (points >= 500)
+            if (points >= gold)
             {
-                prevFloor = 500;
-                nextTarget = 1000;
+                prevFloor = gold;
+                nextTarget = diamond;
                 nextName = "Kim Cương";
             }
-            else if (points >= 100)
+            else if (points >= silver)
             {
-                prevFloor = 100;
-                nextTarget = 500;
+                prevFloor = silver;
+                nextTarget = gold;
                 nextName = "Vàng";
             }
             else
             {
                 prevFloor = 0;
-                nextTarget = 100;
+                nextTarget = silver;
                 nextName = "Bạc";
             }
 
-            int pct = (int)Math.Clamp(Math.Round((points - prevFloor) * 100.0 / (nextTarget - prevFloor)), 0, 100);
+            int pct = nextTarget > prevFloor
+                ? (int)Math.Clamp(Math.Round((points - prevFloor) * 100.0 / (nextTarget - prevFloor)), 0, 100)
+                : 100;
             int missingPts = Math.Max(0, nextTarget - points);
-            decimal missingMoney = missingPts * 100_000m;
-            return ($"Tiến trình lên hạng {nextName}", pct, $"Còn thiếu {missingPts:N0} điểm (~{missingMoney.ToString("N0", Vi)}đ chi tiêu)");
+            decimal missingMoney = missingPts * LoyaltyRules.VndPerEarnPoint;
+            return ($"Tiến trình lên hạng {nextName}", pct,
+                $"Còn thiếu {missingPts:N0} điểm (~{missingMoney.ToString("N0", Vi)}đ chi tiêu)");
         }
 
         private static (Color Bg, Color Fg) GetTierColors(int points)
-        {
-            if (points >= 1000) return (Color.FromArgb(224, 242, 254), Color.FromArgb(2, 132, 199));
-            if (points >= 500) return (Color.FromArgb(254, 243, 199), Color.FromArgb(180, 83, 9));
-            if (points >= 100) return (Color.FromArgb(226, 232, 240), Color.FromArgb(71, 85, 105));
-            return (Color.FromArgb(255, 237, 213), Color.FromArgb(154, 52, 18));
-        }
+            => LoyaltyRules.TierBadgeColors(points);
 
         private static void EnableDoubleBuffer(Control control)
         {
@@ -2305,7 +2312,7 @@ namespace GUI.Forms.Customers
 
         private static void DrawTierGlyph(Graphics g, Rectangle r, Color color, int points)
         {
-            if (points >= 1000)
+            if (points >= LoyaltyRules.Settings.DiamondThreshold)
             {
                 using var b = new SolidBrush(color);
                 g.FillPolygon(b, new[]

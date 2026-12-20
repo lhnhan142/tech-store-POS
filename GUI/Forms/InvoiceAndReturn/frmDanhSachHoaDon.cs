@@ -1,10 +1,12 @@
 using BLL.DTOs.Invoice;
 using BLL.Services.Interfaces;
 using Common.Enums;
+using GUI.Services;
 using GUI.Themes;
 using GUI.Utils;
 using Microsoft.Extensions.DependencyInjection;
 using System.ComponentModel;
+using System.Threading.Tasks;
 
 namespace GUI.Forms.InvoiceAndReturn
 {
@@ -39,6 +41,7 @@ namespace GUI.Forms.InvoiceAndReturn
         private readonly Label _lblTongSo = new();
         private readonly Button _btnXemChiTiet = new();
         private readonly Button _btnInHoaDon = new();
+        private readonly Button _btnXuatPdf = new();
 
 
         // MenuStrip điều hướng giữa các màn hình trong module
@@ -313,7 +316,7 @@ namespace GUI.Forms.InvoiceAndReturn
             _lblTongSo.Dock = DockStyle.Left;
             _lblTongSo.Padding = new Padding(0, 12, 0, 0);
 
-            // Bên phải: Nút In hóa đơn + Xem chi tiết
+            // Bên phải: Nút In hóa đơn / Xuất PDF + Xem chi tiết
             var flpActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
@@ -333,15 +336,19 @@ namespace GUI.Forms.InvoiceAndReturn
             _btnInHoaDon.FlatStyle = FlatStyle.Flat;
             _btnInHoaDon.FlatAppearance.BorderSize = 0;
             _btnInHoaDon.Font = InvoiceTheme.BodyFont;
-            _btnInHoaDon.Click += (_, _) =>
-            {
-                if (SelectedInvoiceId is null)
-                {
-                    MessageBox.Show("Vui lòng chọn một hóa đơn để in.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-                MessageBox.Show("Lệnh in hóa đơn đã được gửi tới máy in mặc định.", "In thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            };
+            _btnInHoaDon.Cursor = Cursors.Hand;
+            _btnInHoaDon.Click += async (_, _) => await PrintSelectedAsync();
+
+            _btnXuatPdf.Text = "Xuất PDF";
+            _btnXuatPdf.Size = new Size(120, 44);
+            _btnXuatPdf.Margin = new Padding(0, 0, 10, 0);
+            _btnXuatPdf.BackColor = InvoiceTheme.Secondary;
+            _btnXuatPdf.ForeColor = InvoiceTheme.SecondaryText;
+            _btnXuatPdf.FlatStyle = FlatStyle.Flat;
+            _btnXuatPdf.FlatAppearance.BorderSize = 0;
+            _btnXuatPdf.Font = InvoiceTheme.BodyFont;
+            _btnXuatPdf.Cursor = Cursors.Hand;
+            _btnXuatPdf.Click += async (_, _) => await ExportSelectedPdfAsync();
 
             _btnXemChiTiet.Text = "Xem chi tiết / Đổi trả";
             _btnXemChiTiet.Size = new Size(200, 44);
@@ -354,7 +361,7 @@ namespace GUI.Forms.InvoiceAndReturn
             _btnXemChiTiet.Cursor = Cursors.Hand;
             _btnXemChiTiet.Click += (_, _) => OpenDetail();
 
-            flpActions.Controls.AddRange([_btnInHoaDon, _btnXemChiTiet]);
+            flpActions.Controls.AddRange([_btnInHoaDon, _btnXuatPdf, _btnXemChiTiet]);
 
             _pnlBottom.Controls.Clear();
             _pnlBottom.Controls.AddRange([_lblTongSo, flpActions]);
@@ -368,6 +375,70 @@ namespace GUI.Forms.InvoiceAndReturn
 
             _dgvHoaDon.CellDoubleClick += (_, _) => OpenDetail();
             _dgvHoaDon.CellPainting += DgvHoaDon_CellPainting;
+        }
+
+        private async Task<InvoiceDetailDto?> LoadSelectedDetailAsync()
+        {
+            if (SelectedInvoiceId is null)
+            {
+                MessageBox.Show("Vui lòng chọn một hóa đơn.", "Thông báo",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return null;
+            }
+
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var service = scope.ServiceProvider.GetRequiredService<IInvoiceService>();
+                return await service.GetDetailAsync(SelectedInvoiceId.Value);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không tải được chi tiết hóa đơn: {ex.Message}", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return null;
+            }
+        }
+
+        private async Task PrintSelectedAsync()
+        {
+            var invoice = await LoadSelectedDetailAsync();
+            if (invoice == null) return;
+
+            try
+            {
+                new InvoicePrintService().Print(invoice);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không thể in hóa đơn: {ex.Message}\nKiểm tra máy in mặc định.", "Lỗi in",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private async Task ExportSelectedPdfAsync()
+        {
+            var invoice = await LoadSelectedDetailAsync();
+            if (invoice == null) return;
+
+            using var sfd = new SaveFileDialog
+            {
+                Filter = "Tệp PDF (*.pdf)|*.pdf",
+                FileName = $"HoaDon_{invoice.InvoiceNo}.pdf"
+            };
+            if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+            try
+            {
+                new InvoicePrintService().ExportToPdf(invoice, sfd.FileName);
+                MessageBox.Show("Đã xuất hóa đơn ra PDF.", "Hoàn tất",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không thể xuất PDF: {ex.Message}", "Lỗi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void SetupGridColumns()

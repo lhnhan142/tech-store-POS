@@ -35,6 +35,6 @@ namespace BLL.Services.Interfaces
         /// Tạo hóa đơn bán lẻ trực tiếp từ màn hình POS và lưu vào CSDL.
         /// Sinh mã HD-xxxxxx duy nhất, trừ kho và ghi biến động kho StockMovement.
         /// </summary>
-        Task<string> CreateSaleInvoiceAsync(CreateSaleInvoiceDto dto);
+        Task<SaleInvoiceResultDto> CreateSaleInvoiceAsync(CreateSaleInvoiceDto dto);
     }
 }

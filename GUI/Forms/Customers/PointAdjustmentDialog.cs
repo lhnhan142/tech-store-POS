@@ -1,4 +1,5 @@
 using BLL.DTOs.Customer;
+using BLL.Helpers;
 using BLL.Services.Interfaces;
 using System;
 using System.ComponentModel;
@@ -294,7 +295,7 @@ namespace GUI.Forms.Customers
         {
             int delta = (int)numPoints.Value * (_isAdd ? 1 : -1);
             int after = Math.Max(0, _customer.RewardPoints + delta);
-            string tierAfter = after >= 1000 ? "Kim Cương" : after >= 500 ? "Vàng" : after >= 100 ? "Bạc" : "Đồng";
+            string tierAfter = LoyaltyRules.TierName(after);
             lblPreview.Text = $"Điểm sau điều chỉnh: {after:N0} điểm  •  Hạng: {tierAfter}";
         }
 

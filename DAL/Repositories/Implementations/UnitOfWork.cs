@@ -40,6 +40,7 @@ namespace DAL.Repositories.Implementations
         public IRepository<AuditLog> AuditLogs => Repository<AuditLog>();
         public IRepository<Product> Products => Repository<Product>();
         public IRepository<Customer> Customers => Repository<Customer>();
+        public IRepository<CustomerPointTransaction> CustomerPointTransactions => Repository<CustomerPointTransaction>();
         public IRepository<User> Users => Repository<User>();
         public IRepository<PayrollDetail> PayrollDetails => Repository<PayrollDetail>();
 

@@ -133,18 +133,18 @@ namespace GUI.Forms.InvoiceAndReturn
             // Thông tin khách hàng & thanh toán
             _grpCustomer.Text = "Thông tin hóa đơn & Khách hàng";
             _grpCustomer.Dock = DockStyle.Top;
-            _grpCustomer.Height = 100;
+            _grpCustomer.Height = 132;
             _grpCustomer.Font = InvoiceTheme.BodyBoldFont;
 
             _lblCustomerInfo.Font = InvoiceTheme.BodyFont;
             _lblCustomerInfo.ForeColor = Color.FromArgb(30, 41, 59);
             _lblCustomerInfo.Location = new Point(15, 25);
-            _lblCustomerInfo.Size = new Size(400, 60);
+            _lblCustomerInfo.Size = new Size(400, 92);
 
             _lblPaymentInfo.Font = InvoiceTheme.BodyFont;
             _lblPaymentInfo.ForeColor = Color.FromArgb(30, 41, 59);
             _lblPaymentInfo.Location = new Point(420, 25);
-            _lblPaymentInfo.Size = new Size(320, 60);
+            _lblPaymentInfo.Size = new Size(320, 92);
 
             _grpCustomer.Controls.AddRange([_lblCustomerInfo, _lblPaymentInfo]);
             _pnlLeft.Controls.Add(_grpCustomer);
@@ -431,9 +431,16 @@ namespace GUI.Forms.InvoiceAndReturn
                                    $"Ngày lập: {_invoice.CreatedAt:dd/MM/yyyy HH:mm}";
 
             string payments = string.Join(", ", _invoice.Payments.Select(p => $"{p.MethodDisplayName}: {p.Amount:N0}đ"));
+            var pointLines = new List<string>();
+            if (_invoice.PointsEarned > 0)
+                pointLines.Add($"Điểm tích: +{_invoice.PointsEarned:N0}");
+            if (_invoice.PointsRedeemed > 0)
+                pointLines.Add($"Điểm đã dùng: -{_invoice.PointsRedeemed:N0} (trừ {_invoice.PointsDiscountAmount:N0}đ)");
+
             _lblPaymentInfo.Text = $"Tổng tiền: {_invoice.TotalAmount:N0}đ\n" +
                                   $"Thanh toán: {payments}\n" +
-                                  $"Người lập: {_invoice.CreatedByUserName ?? "—"}";
+                                  $"Người lập: {_invoice.CreatedByUserName ?? "—"}" +
+                                  (pointLines.Count > 0 ? "\n" + string.Join("\n", pointLines) : "");
 
             // Nạp sản phẩm vào grid
             var rows = _invoice.Items.Select(i => new InvoiceItemRow

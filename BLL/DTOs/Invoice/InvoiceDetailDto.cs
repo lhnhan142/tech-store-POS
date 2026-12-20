@@ -27,6 +27,16 @@ namespace BLL.DTOs.Invoice
         public decimal DiscountAmount { get; init; }
         public decimal TotalAmount { get; init; }
 
+        // Điểm thưởng phát sinh trên hóa đơn
+        public int PointsEarned { get; init; }
+        public int PointsRedeemed { get; init; }
+        public decimal PointsDiscountAmount { get; init; }
+
+        // Giao hàng
+        public bool IsShipping { get; init; }
+        public decimal ShippingFee { get; init; }
+        public string? ShippingAddress { get; init; }
+
         // Hủy
         public string? CancelReason { get; init; }
         public DateTime? CancelledAt { get; init; }

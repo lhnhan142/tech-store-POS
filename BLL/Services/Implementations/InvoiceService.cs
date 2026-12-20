@@ -108,6 +108,9 @@ namespace BLL.Services.Implementations
             invoice.CancelledByUserId = _currentUser.UserId;
             _uow.Invoices.Update(invoice);
 
+            // Hoàn điểm đã dùng / thu hồi điểm đã tích của hóa đơn bị hủy
+            await PointLedger.ApplyCancelAdjustAsync(_uow, invoice, _currentUser.UserId);
+
             // Ghi AuditLog
             await _uow.AuditLogs.AddAsync(new AuditLog
             {
@@ -135,7 +138,7 @@ namespace BLL.Services.Implementations
         // TÍCH HỢP POS — Tạo hóa đơn bán lẻ trực tiếp từ màn hình POS
         // ============================================================
 
-        public async Task<string> CreateSaleInvoiceAsync(CreateSaleInvoiceDto dto)
+        public async Task<SaleInvoiceResultDto> CreateSaleInvoiceAsync(CreateSaleInvoiceDto dto)
         {
             if (dto.Items.Count == 0)
                 throw new BusinessException(BusinessErrorCode.General, "Hóa đơn phải có ít nhất một sản phẩm.");
@@ -187,6 +190,11 @@ namespace BLL.Services.Implementations
                 // Cập nhật số hóa đơn chuẩn duy nhất
                 invoice.InvoiceNo = $"HD-{invoice.Id:D6}";
 
+                // Tích điểm / dùng điểm NGAY TRONG transaction của hóa đơn.
+                // Lỗi ở đây -> rollback cả hóa đơn, không có cảnh "lưu đơn nhưng mất điểm".
+                var points = await PointLedger.ApplySaleAsync(
+                    _uow, invoice, dto.PointsToUse, dto.PointsDiscountAmount, userId);
+
                 // Trừ số lượng tồn kho và ghi nhận biến động kho StockMovement
                 foreach (var item in invoice.Items)
                 {
@@ -212,7 +220,8 @@ namespace BLL.Services.Implementations
                 }
 
                 await _uow.SaveChangesAsync();
-                return invoice.InvoiceNo;
+                return new SaleInvoiceResultDto(
+                    invoice.InvoiceNo, points.Earned, points.Redeemed, points.BalanceAfter);
             });
         }
 
@@ -300,6 +309,12 @@ namespace BLL.Services.Implementations
                 SubTotal = inv.SubTotal,
                 DiscountAmount = inv.DiscountAmount,
                 TotalAmount = inv.TotalAmount,
+                PointsEarned = inv.PointsEarned,
+                PointsRedeemed = inv.PointsRedeemed,
+                PointsDiscountAmount = inv.PointsDiscountAmount,
+                IsShipping = inv.IsShipping,
+                ShippingFee = inv.ShippingFee,
+                ShippingAddress = inv.ShippingAddress,
                 CancelReason = inv.CancelReason,
                 CancelledAt = inv.CancelledAt,
                 OrderId = inv.OrderId,

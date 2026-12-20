@@ -18,6 +18,10 @@ namespace DAL.Entities
 
         public int RewardPoints { get; set; } = 0;
 
+        /// <summary>Khóa lạc quan: chống mất điểm khi 2 đơn cùng cập nhật một khách.</summary>
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
         public DateTime? CreatedAt { get; set; } = DateTime.UtcNow;
 
         public DateTime? UpdatedAt { get; set; }
@@ -25,5 +29,7 @@ namespace DAL.Entities
         // Navigation
         [InverseProperty("Customer")]
         public ICollection<Invoice> Invoices { get; set; } = new List<Invoice>();
+
+        public ICollection<CustomerPointTransaction> PointTransactions { get; set; } = new List<CustomerPointTransaction>();
     }
 }
