@@ -32,7 +32,9 @@ namespace BLL.Services.Implementations
 
             if (allInvoices.Count > 0)
             {
-                var paidInvoices = allInvoices.Where(i => i.Status == InvoiceStatus.Paid).ToList();
+                // Doanh thu = mọi hóa đơn không bị hủy (kể cả đã trả một phần/toàn bộ) trừ tiền đã hoàn.
+                // Trước đây chỉ lấy Paid nhưng vẫn trừ toàn bộ Refunds nên bị trừ hai lần phần hàng trả.
+                var paidInvoices = allInvoices.Where(i => i.Status != InvoiceStatus.Cancelled).ToList();
                 totalRevenue = paidInvoices.Sum(i => i.TotalAmount) - allRefunds.Sum(r => r.Amount);
                 if (totalRevenue < 0) totalRevenue = 0;
                 totalOrders = allInvoices.Count;
@@ -79,7 +81,7 @@ namespace BLL.Services.Implementations
             var start = fromDate.Date;
             var end = toDate.Date.AddDays(1).AddTicks(-1);
 
-            var invoices = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status == InvoiceStatus.Paid)).ToList();
+            var invoices = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status != InvoiceStatus.Cancelled)).ToList();
             var refunds = (await _uow.Refunds.FindAsync(r => r.RefundedAt >= start && r.RefundedAt <= end)).ToList();
 
             var points = new List<RevenueChartPointDto>();
@@ -108,7 +110,7 @@ namespace BLL.Services.Implementations
             var start = new DateTime(year, 1, 1);
             var end = new DateTime(year, 12, 31, 23, 59, 59);
 
-            var invoices = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status == InvoiceStatus.Paid)).ToList();
+            var invoices = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status != InvoiceStatus.Cancelled)).ToList();
             var refunds = (await _uow.Refunds.FindAsync(r => r.RefundedAt >= start && r.RefundedAt <= end)).ToList();
 
             var points = new List<RevenueChartPointDto>();
@@ -136,7 +138,7 @@ namespace BLL.Services.Implementations
             var start = fromDate.Date;
             var end = toDate.Date.AddDays(1).AddTicks(-1);
 
-            var paidInvoiceIds = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status == InvoiceStatus.Paid))
+            var paidInvoiceIds = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end && i.Status != InvoiceStatus.Cancelled))
                 .Select(i => i.Id)
                 .ToHashSet();
 

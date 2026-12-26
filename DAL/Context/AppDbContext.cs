@@ -28,6 +28,7 @@ namespace DAL.Context
         public DbSet<StockTake> StockTakes { get; set; }
         public DbSet<StockTakeDetail> StockTakeDetails { get; set; }
         public DbSet<Customer> Customers { get; set; }
+        public DbSet<CustomerPointTransaction> CustomerPointTransactions { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderDetail> OrderDetails { get; set; }
 
@@ -133,6 +134,31 @@ namespace DAL.Context
                 .WithMany()
                 .HasForeignKey(d => d.ProductId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Invoice>()
+                .Property(i => i.PointsDiscountAmount).HasPrecision(18, 2);
+            modelBuilder.Entity<Invoice>()
+                .Property(i => i.ShippingFee).HasPrecision(18, 2);
+
+            // Sổ cái điểm thưởng: mỗi hóa đơn / yêu cầu trả chỉ được ghi một dòng cho mỗi loại.
+            modelBuilder.Entity<CustomerPointTransaction>(e =>
+            {
+                e.HasOne(x => x.Customer)
+                    .WithMany(c => c.PointTransactions)
+                    .HasForeignKey(x => x.CustomerId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                e.HasOne(x => x.Invoice)
+                    .WithMany(i => i.PointTransactions)
+                    .HasForeignKey(x => x.InvoiceId)
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                e.HasIndex(x => new { x.CustomerId, x.CreatedAt });
+
+                e.HasIndex(x => new { x.ReferenceType, x.ReferenceId, x.Type })
+                    .IsUnique()
+                    .HasFilter("[ReferenceType] IS NOT NULL");
+            });
         }
     }
 }

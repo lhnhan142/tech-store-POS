@@ -152,6 +152,37 @@ Dưới đây là kế hoạch đã được cập nhật, áp dụng ReaLTaiizo
 
 * **Nhiệm vụ UI:** Kết hợp ReaLTaiizor và công nghệ vẽ GDI+ để thiết kế màn hình Dashboard có các biểu đồ trực quan, cùng các form quản lý bảng công và lương nhân viên.
 
+## 4. Khởi tạo CSDL khi chạy trên máy mới
+
+### Cách 1 — Chạy SQL gốc (khuyên dùng cho setup nhanh)
+
+1. Mở SQL Server Management Studio hoặc Azure Data Studio.
+2. Chạy toàn bộ file `Database/database.sql`.
+3. File này tự tạo database `PhuKienMayTinhDB`, toàn bộ bảng, dữ liệu seed và đầy đủ schema tích điểm:
+   - cột `Customers.RowVersion`;
+   - `Invoices.PointsEarned`, `Invoices.PointsRedeemed`, `Invoices.PointsDiscountAmount`;
+   - bảng `CustomerPointTransactions` và các index chống ghi trùng điểm.
+
+Sau đó kiểm tra chuỗi kết nối trong `GUI/appsettings.json`, mặc định:
+
+```json
+"ConnectionStrings": {
+  "DefaultConnection": "Server=localhost;Database=PhuKienMayTinhDB;Trusted_Connection=True;TrustServerCertificate=True;"
+}
+```
+
+### Cách 2 — EF Core Migration
+
+Chạy từ thư mục solution:
+
+```powershell
+dotnet ef database update --project DAL --startup-project GUI
+```
+
+Để chỉ nâng cấp một CSDL đang có, có thể chạy `Database/add_loyalty_points.sql`. Script này kiểm tra cột/bảng trước khi thêm nên chạy lại an toàn.
+
+> Nếu chạy `database.sql` lên CSDL mới, không cần chạy lại `add_loyalty_points.sql`.
+
 
 
 

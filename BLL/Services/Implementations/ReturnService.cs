@@ -535,6 +535,23 @@ namespace BLL.Services.Implementations
                     : InvoiceStatus.PartiallyReturned;
                 _uow.Invoices.Update(invoice);
 
+                // ---- 6b. Điều chỉnh điểm theo tỷ lệ tiền đã trả ----
+                // Trả hàng: thu hồi điểm tích tương ứng, hoàn lại điểm đã dùng.
+                // Mỗi yêu cầu chỉ ghi một dòng (unique theo ReturnRequestId) nên các lần trả từng phần không chồng chéo.
+                decimal refundRatio = invoice.TotalAmount > 0
+                    ? Math.Min(1m, request.TotalRefund / invoice.TotalAmount)
+                    : 0m;
+                int revokePoints = (int)Math.Round(invoice.PointsEarned * refundRatio, 0, MidpointRounding.AwayFromZero);
+                int restorePoints = (int)Math.Round(invoice.PointsRedeemed * refundRatio, 0, MidpointRounding.AwayFromZero);
+                int pointDelta = restorePoints - revokePoints;
+                if (pointDelta != 0)
+                {
+                    await PointLedger.ApplyReturnAdjustAsync(
+                        _uow, invoice, request.Id, pointDelta,
+                        $"Trả hàng {request.RequestNo}: thu hồi {revokePoints} điểm, hoàn {restorePoints} điểm",
+                        _currentUser.UserId);
+                }
+
                 // ---- 7. Đặt trạng thái yêu cầu = Completed ----
                 request.Status = ReturnStatus.Completed;
                 _uow.Returns.Update(request);

@@ -1,3 +1,4 @@
+using BLL.Helpers;
 using System;
 using System.Drawing;
 
@@ -15,27 +16,9 @@ namespace BLL.DTOs.Customer
         public decimal TotalSpent { get; set; }
         public int TotalInvoices { get; set; }
 
-        public string TierName
-        {
-            get
-            {
-                if (RewardPoints >= 1000) return "Kim Cương";
-                if (RewardPoints >= 500) return "Vàng";
-                if (RewardPoints >= 100) return "Bạc";
-                return "Đồng";
-            }
-        }
+        public string TierName => LoyaltyRules.TierName(RewardPoints);
 
-        public Color TierColor
-        {
-            get
-            {
-                if (RewardPoints >= 1000) return Color.FromArgb(14, 165, 233); // Sky Blue
-                if (RewardPoints >= 500) return Color.FromArgb(234, 179, 8);   // Gold
-                if (RewardPoints >= 100) return Color.FromArgb(100, 116, 139); // Silver
-                return Color.FromArgb(180, 83, 9);                           // Bronze
-            }
-        }
+        public Color TierColor => LoyaltyRules.TierColor(RewardPoints);
     }
 
     public class CustomerStatsDto
@@ -54,6 +37,7 @@ namespace BLL.DTOs.Customer
         public string Title { get; set; } = string.Empty;
         public string? Note { get; set; }
         public int PointsDelta { get; set; }
+        public int BalanceAfter { get; set; }
         public string Source { get; set; } = string.Empty;
     }
 

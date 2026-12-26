@@ -15,7 +15,6 @@ namespace BLL.Services.Interfaces
         Task<bool> DeleteCustomerAsync(int id);
         Task<IEnumerable<CustomerInvoiceHistoryDto>> GetPurchaseHistoryAsync(int customerId);
         Task<IEnumerable<CustomerPointHistoryDto>> GetPointHistoryAsync(int customerId);
-        Task<int> EarnRewardPointsAsync(int customerId, decimal invoiceTotal);
         Task<CustomerDto> AdjustPointsAsync(int customerId, int pointsDelta, string reason);
         Task<(int TotalCustomers, int VipCount, int TotalPoints)> GetStatsAsync();
         Task<CustomerStatsDto> GetDetailedStatsAsync();

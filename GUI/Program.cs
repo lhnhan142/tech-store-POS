@@ -1,3 +1,4 @@
+using BLL.Helpers;
 using BLL.Services;
 using BLL.Services.Implementations;
 using BLL.Services.Interfaces;
@@ -83,6 +84,12 @@ namespace GUI
                     {
                         LowStockThreshold = context.Configuration.GetValue("Inventory:LowStockThreshold", 10)
                     });
+
+                    // Chương trình thành viên: đọc một lần, dùng chung cho BLL và GUI.
+                    var loyaltySettings = context.Configuration.GetSection("Loyalty").Get<LoyaltySettings>()
+                                          ?? new LoyaltySettings();
+                    services.AddSingleton(loyaltySettings);
+                    LoyaltyRules.Configure(loyaltySettings);
 
                     // 4. Forms (Transient, mỗi lần mở là một instance mới)
                     services.AddTransient<ProductForm>();

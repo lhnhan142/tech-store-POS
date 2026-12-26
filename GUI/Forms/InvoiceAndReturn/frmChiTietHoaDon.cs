@@ -131,20 +131,26 @@ namespace GUI.Forms.InvoiceAndReturn
             _pnlLeft.Padding = new Padding(15);
 
             // Thông tin khách hàng & thanh toán
-            _grpCustomer.Text = "Thông tin hóa đơn & Khách hàng";
+            _grpCustomer.Text = "Thông tin hóa đơn && Khách hàng"; // '&&' để hiện ký tự '&'
             _grpCustomer.Dock = DockStyle.Top;
-            _grpCustomer.Height = 100;
+            _grpCustomer.AutoSize = true; // cao theo nội dung, không cắt dòng cuối
+            _grpCustomer.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            _grpCustomer.Padding = new Padding(12, 8, 12, 10);
             _grpCustomer.Font = InvoiceTheme.BodyBoldFont;
 
             _lblCustomerInfo.Font = InvoiceTheme.BodyFont;
             _lblCustomerInfo.ForeColor = Color.FromArgb(30, 41, 59);
             _lblCustomerInfo.Location = new Point(15, 25);
-            _lblCustomerInfo.Size = new Size(400, 60);
+            _lblCustomerInfo.AutoSize = true;
+            _lblCustomerInfo.UseMnemonic = false;
+            _lblCustomerInfo.MaximumSize = new Size(380, 0);
 
             _lblPaymentInfo.Font = InvoiceTheme.BodyFont;
             _lblPaymentInfo.ForeColor = Color.FromArgb(30, 41, 59);
-            _lblPaymentInfo.Location = new Point(420, 25);
-            _lblPaymentInfo.Size = new Size(320, 60);
+            _lblPaymentInfo.Location = new Point(410, 25);
+            _lblPaymentInfo.AutoSize = true;
+            _lblPaymentInfo.UseMnemonic = false;
+            _lblPaymentInfo.MaximumSize = new Size(360, 0);
 
             _grpCustomer.Controls.AddRange([_lblCustomerInfo, _lblPaymentInfo]);
             _pnlLeft.Controls.Add(_grpCustomer);
@@ -177,10 +183,19 @@ namespace GUI.Forms.InvoiceAndReturn
             _dgvItems.BringToFront();
 
             // Nút Hủy & In hóa đơn ở góc dưới bên trái
-            var pnlLeftBottom = new Panel { Dock = DockStyle.Bottom, Height = 55, Padding = new Padding(0, 10, 0, 0) };
+            var pnlLeftBottom = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 55,
+                Padding = new Padding(0, 10, 0, 0),
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false
+            };
             _btnHuyHoaDon.Text = "Hủy toàn bộ hóa đơn này";
-            _btnHuyHoaDon.Size = new Size(200, 44);
-            _btnHuyHoaDon.Location = new Point(0, 10);
+            _btnHuyHoaDon.AutoSize = true; // không cắt chữ "...hóa đơn này"
+            _btnHuyHoaDon.MinimumSize = new Size(200, 44);
+            _btnHuyHoaDon.Padding = new Padding(8, 0, 8, 0);
+            _btnHuyHoaDon.Margin = new Padding(0, 0, 10, 0);
             _btnHuyHoaDon.BackColor = InvoiceTheme.Secondary;
             _btnHuyHoaDon.ForeColor = InvoiceTheme.Danger;
             _btnHuyHoaDon.FlatStyle = FlatStyle.Flat;
@@ -193,7 +208,7 @@ namespace GUI.Forms.InvoiceAndReturn
             {
                 Text = "In hóa đơn",
                 Size = new Size(140, 44),
-                Location = new Point(212, 10),
+                Margin = new Padding(0),
                 BackColor = InvoiceTheme.Primary,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
@@ -365,7 +380,9 @@ namespace GUI.Forms.InvoiceAndReturn
 
             // Đính kèm hình ảnh
             _btnAttachImage.Text = "📷 Đính kèm ảnh minh họa";
-            _btnAttachImage.Size = new Size(200, 44);
+            _btnAttachImage.AutoSize = true; // nới theo chữ, không bị cắt "Đính kèm ảnh minh..."
+            _btnAttachImage.MinimumSize = new Size(200, 44);
+            _btnAttachImage.Padding = new Padding(6, 0, 6, 0);
             _btnAttachImage.Location = new Point(20, y);
             _btnAttachImage.BackColor = InvoiceTheme.Secondary;
             _btnAttachImage.ForeColor = InvoiceTheme.SecondaryText;
@@ -375,6 +392,7 @@ namespace GUI.Forms.InvoiceAndReturn
 
             _lblAttachStatus.Text = "0 file đính kèm";
             _lblAttachStatus.Location = new Point(230, y + 12);
+            _btnAttachImage.SizeChanged += (_, _) => _lblAttachStatus.Left = _btnAttachImage.Right + 10;
             _lblAttachStatus.AutoSize = true;
             _lblAttachStatus.ForeColor = Color.FromArgb(100, 116, 139);
 
@@ -449,12 +467,23 @@ namespace GUI.Forms.InvoiceAndReturn
 
             _lblCustomerInfo.Text = $"Khách hàng: {_invoice.CustomerName ?? "Khách lẻ"}\n" +
                                    $"SĐT: {_invoice.CustomerPhone ?? "—"}\n" +
-                                   $"Ngày lập: {_invoice.CreatedAt:dd/MM/yyyy HH:mm}";
+                                   $"Ngày lập: {_invoice.CreatedAt:dd/MM/yyyy HH:mm}" +
+                                   (_invoice.IsShipping ? $"\nGiao đến: {_invoice.ShippingAddress}" : "") +
+                                   (string.IsNullOrWhiteSpace(_invoice.Note) ? "" : $"\nGhi chú: {_invoice.Note}");
 
             string payments = string.Join(", ", _invoice.Payments.Select(p => $"{p.MethodDisplayName}: {p.Amount:N0}đ"));
+            var pointLines = new List<string>();
+            if (_invoice.PointsEarned > 0)
+                pointLines.Add($"Điểm tích: +{_invoice.PointsEarned:N0}");
+            if (_invoice.PointsRedeemed > 0)
+                pointLines.Add($"Điểm đã dùng: -{_invoice.PointsRedeemed:N0} (trừ {_invoice.PointsDiscountAmount:N0}đ)");
+
             _lblPaymentInfo.Text = $"Tổng tiền: {_invoice.TotalAmount:N0}đ\n" +
                                   $"Thanh toán: {payments}\n" +
-                                  $"Người lập: {_invoice.CreatedByUserName ?? "—"}";
+                                  $"Người lập: {_invoice.CreatedByUserName ?? "—"}" +
+                                  (_invoice.IsShipping ? $"\nPhí giao hàng: {_invoice.ShippingFee:N0}đ" : "") +
+                                  (pointLines.Count > 0 ? "\n" + string.Join("\n", pointLines) : "");
+
 
             // Nạp sản phẩm vào grid
             var rows = _invoice.Items.Select(i => new InvoiceItemRow

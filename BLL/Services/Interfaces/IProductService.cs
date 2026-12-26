@@ -6,6 +6,9 @@ namespace BLL.Services.Interfaces
     {
         Task<IReadOnlyList<ProductListItemDTO>> GetAllAsync();
 
+        /// <summary>Sản phẩm kèm danh mục/thương hiệu/thông số để so sánh (tối đa chọn 3).</summary>
+        Task<IReadOnlyList<ProductCompareDTO>> GetCompareItemsAsync();
+
         Task<int> CreateAsync(ProductInputDTO input);
 
         Task UpdateAsync(int id, ProductInputDTO input);
