@@ -17,6 +17,8 @@ namespace BLL.DTOs.Invoice
         public int? CustomerId { get; init; }
         public string? CustomerName { get; init; }
         public string? CustomerPhone { get; init; }
+        public int CustomerRewardPoints { get; init; }
+        public string CustomerTierName { get; init; } = "Khách lẻ";
 
         // Người tạo
         public int CreatedByUserId { get; init; }

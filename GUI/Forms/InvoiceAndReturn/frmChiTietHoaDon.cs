@@ -182,12 +182,20 @@ namespace GUI.Forms.InvoiceAndReturn
             _pnlLeft.Controls.Add(_dgvItems);
             _dgvItems.BringToFront();
 
-            // Nút Hủy hóa đơn ở góc dưới bên trái
-            var pnlLeftBottom = new Panel { Dock = DockStyle.Bottom, Height = 55, Padding = new Padding(0, 10, 0, 0) };
+            // Nút Hủy & In hóa đơn ở góc dưới bên trái
+            var pnlLeftBottom = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Bottom,
+                Height = 55,
+                Padding = new Padding(0, 10, 0, 0),
+                FlowDirection = FlowDirection.LeftToRight,
+                WrapContents = false
+            };
             _btnHuyHoaDon.Text = "Hủy toàn bộ hóa đơn này";
             _btnHuyHoaDon.AutoSize = true; // không cắt chữ "...hóa đơn này"
             _btnHuyHoaDon.MinimumSize = new Size(200, 44);
             _btnHuyHoaDon.Padding = new Padding(8, 0, 8, 0);
+            _btnHuyHoaDon.Margin = new Padding(0, 0, 10, 0);
             _btnHuyHoaDon.BackColor = InvoiceTheme.Secondary;
             _btnHuyHoaDon.ForeColor = InvoiceTheme.Danger;
             _btnHuyHoaDon.FlatStyle = FlatStyle.Flat;
@@ -195,7 +203,27 @@ namespace GUI.Forms.InvoiceAndReturn
             _btnHuyHoaDon.Font = InvoiceTheme.BodyBoldFont;
             _btnHuyHoaDon.Cursor = Cursors.Hand;
             _btnHuyHoaDon.Click += async (_, _) => await CancelInvoiceAsync();
+
+            var btnInHoaDon = new Button
+            {
+                Text = "In hóa đơn",
+                Size = new Size(140, 44),
+                Margin = new Padding(0),
+                BackColor = InvoiceTheme.Primary,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = InvoiceTheme.BodyBoldFont,
+                Cursor = Cursors.Hand
+            };
+            btnInHoaDon.FlatAppearance.BorderSize = 0;
+            btnInHoaDon.Click += (_, _) =>
+            {
+                using var frmPrint = new PrintInvoiceForm(_scopeFactory, _invoiceId);
+                frmPrint.ShowDialog(this);
+            };
+
             pnlLeftBottom.Controls.Add(_btnHuyHoaDon);
+            pnlLeftBottom.Controls.Add(btnInHoaDon);
             _pnlLeft.Controls.Add(pnlLeftBottom);
         }
 

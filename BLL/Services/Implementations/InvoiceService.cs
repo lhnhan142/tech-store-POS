@@ -294,6 +294,15 @@ namespace BLL.Services.Implementations
                 Note: p.Note
             )).ToList();
 
+            int customerPoints = inv.Customer?.RewardPoints ?? 0;
+            bool isWalkIn = inv.Customer == null || inv.Customer.Phone == "0000000000";
+            string customerTier = isWalkIn
+                ? "Khách lẻ"
+                : customerPoints >= 1000 ? "Kim Cương"
+                : customerPoints >= 500 ? "Vàng"
+                : customerPoints >= 100 ? "Bạc"
+                : "Đồng";
+
             return new InvoiceDetailDto
             {
                 Id = inv.Id,
@@ -304,6 +313,8 @@ namespace BLL.Services.Implementations
                 CustomerId = inv.CustomerId,
                 CustomerName = inv.Customer?.Name,
                 CustomerPhone = inv.Customer?.Phone,
+                CustomerRewardPoints = customerPoints,
+                CustomerTierName = customerTier,
                 CreatedByUserId = inv.CreatedByUserId,
                 CreatedByUserName = inv.CreatedByUser?.FullName ?? string.Empty,
                 SubTotal = inv.SubTotal,

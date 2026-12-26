@@ -144,6 +144,48 @@ namespace GUI
                 return;
             }
 
+            if (args.Contains("--print-invoice") || args.Contains("--in-hoa-don"))
+            {
+                var scopeFactory = ServiceProvider.GetRequiredService<IServiceScopeFactory>();
+                int idIdx = Array.IndexOf(args, "--invoice-id");
+                int paperIdx = Array.IndexOf(args, "--paper");
+                int pdfIdx = Array.IndexOf(args, "--export-pdf");
+
+                GUI.Forms.InvoiceAndReturn.PrintInvoiceForm frm =
+                    idIdx >= 0 && idIdx + 1 < args.Length && int.TryParse(args[idIdx + 1], out int invId)
+                        ? new GUI.Forms.InvoiceAndReturn.PrintInvoiceForm(scopeFactory, invId)
+                        : new GUI.Forms.InvoiceAndReturn.PrintInvoiceForm(scopeFactory, string.Empty);
+
+                if (paperIdx >= 0 && paperIdx + 1 < args.Length)
+                    frm.SelectPaperSizeForPreview(args[paperIdx + 1]);
+
+                if (pdfIdx >= 0 && pdfIdx + 1 < args.Length)
+                {
+                    string outPath = args[pdfIdx + 1];
+                    frm.Shown += (_, _) =>
+                    {
+                        var timer = new System.Windows.Forms.Timer { Interval = 250 };
+                        int tries = 0;
+                        timer.Tick += (_, _) =>
+                        {
+                            tries++;
+                            if (frm.IsInvoiceLoaded || tries > 40)
+                            {
+                                timer.Stop();
+                                timer.Dispose();
+                                if (frm.IsInvoiceLoaded)
+                                    frm.ExportReceiptToPdfFile(outPath);
+                                frm.Close();
+                            }
+                        };
+                        timer.Start();
+                    };
+                }
+
+                Application.Run(frm);
+                return;
+            }
+
             // Mặc định: Đăng nhập -> Màn hình chính -> (Đăng xuất thì quay lại Đăng nhập)
             while (true)
             {

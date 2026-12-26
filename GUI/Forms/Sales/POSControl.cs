@@ -1308,6 +1308,7 @@ namespace GUI.Forms.Sales
                     earnedPoints = result.EarnedPoints;
                     redeemedPoints = result.RedeemedPoints;
                     pointsBalance = result.BalanceAfter;
+                    StockEvents.RaiseChanged();
                 }
             }
             catch (Exception ex)
@@ -1342,7 +1343,12 @@ namespace GUI.Forms.Sales
                 "Hóa đơn đã được lưu vào hệ thống và trừ tồn kho thành công.",
                 "Thanh toán hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
-            if (frm.PrintInvoice) await TryPrintInvoiceAsync(invoiceNo);
+            if (frm.PrintInvoice && !string.IsNullOrWhiteSpace(invoiceNo) && Program.ServiceProvider != null)
+            {
+                var scopeFactory = Program.ServiceProvider.GetRequiredService<IServiceScopeFactory>();
+                using var frmPrint = new GUI.Forms.InvoiceAndReturn.PrintInvoiceForm(scopeFactory, invoiceNo, earnedPoints);
+                frmPrint.ShowDialog(this);
+            }
 
             // Xóa giỏ hàng và làm mới tồn kho
             _cart.Clear();

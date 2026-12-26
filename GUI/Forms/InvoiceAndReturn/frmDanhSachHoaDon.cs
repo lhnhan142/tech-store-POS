@@ -337,7 +337,16 @@ namespace GUI.Forms.InvoiceAndReturn
             _btnInHoaDon.FlatAppearance.BorderSize = 0;
             _btnInHoaDon.Font = InvoiceTheme.BodyFont;
             _btnInHoaDon.Cursor = Cursors.Hand;
-            _btnInHoaDon.Click += async (_, _) => await PrintSelectedAsync();
+            _btnInHoaDon.Click += (_, _) =>
+            {
+                if (SelectedInvoiceId is not { } id)
+                {
+                    MessageBox.Show("Vui lòng chọn một hóa đơn để in.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                using var frmPrint = new PrintInvoiceForm(_scopeFactory, id);
+                frmPrint.ShowDialog(this);
+            };
 
             _btnXuatPdf.Text = "Xuất PDF";
             _btnXuatPdf.Size = new Size(120, 44);
