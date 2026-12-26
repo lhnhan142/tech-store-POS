@@ -335,12 +335,13 @@ namespace GUI.Forms.InvoiceAndReturn
             _btnInHoaDon.Font = InvoiceTheme.BodyFont;
             _btnInHoaDon.Click += (_, _) =>
             {
-                if (SelectedInvoiceId is null)
+                if (SelectedInvoiceId is not { } id)
                 {
                     MessageBox.Show("Vui lòng chọn một hóa đơn để in.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
-                MessageBox.Show("Lệnh in hóa đơn đã được gửi tới máy in mặc định.", "In thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                using var frmPrint = new PrintInvoiceForm(_scopeFactory, id);
+                frmPrint.ShowDialog(this);
             };
 
             _btnXemChiTiet.Text = "Xem chi tiết / Đổi trả";

@@ -39,11 +39,13 @@ namespace GUI.Forms.Sales
         private Panel pnlGrid = null!;       // thay cho flpProducts, xếp thẻ bằng tọa độ
         private int _selectedCategoryId = 0; // 0 = Tất cả
         private int _visibleCardCount = CardsPerPage;
-        private decimal _discount = 0;       // Tiền giảm giá thực tế (VNĐ)
+        private const decimal PointRedeemValueVnd = 1_000m; // 1 điểm thưởng = 1.000đ giảm giá
+        private decimal _discount = 0;       // Tiền giảm giá thủ công (% hoặc VNĐ)
         private decimal _discountPercent = 0; // % giảm giá nếu áp dụng theo %
         private bool _isDiscountPercent = false; // Đang giảm theo % hay VNĐ
         private string _discountReason = ""; // Ghi chú / lý do giảm giá
-        private decimal _tax = 0;            // sau này tính theo cấu hình VAT
+        private int _redeemedPoints = 0;     // Số điểm thưởng khách đổi giảm giá
+        private decimal _tax = 0;            // Thuế VAT (mặc định 0%)
 
         // Quản lý khách hàng chọn tại POS
         private CustomerDto? _selectedCustomer;
@@ -51,6 +53,8 @@ namespace GUI.Forms.Sales
         private Label lblCustomerName = null!;
         private Label lblCustomerInfo = null!;
         private Button btnSelectCustomer = null!;
+        private Button btnRedeemPoints = null!;
+        private bool _productLoadFailed;
 
         public POSControl()
         {
@@ -126,11 +130,10 @@ namespace GUI.Forms.Sales
             pnlGrid.Resize += (s, e) => LayoutCards();
         }
 
-        // ---------- Dữ liệu sản phẩm ----------
-        // Dữ liệu giả theo SQL. Sau này thay bằng IProductService.
+        // ---------- Dữ liệu sản phẩm (100% từ SQL Server qua IProductService) ----------
         private void LoadProducts()
         {
-            LoadFakeProducts();
+            _productLoadFailed = false;
             _ = LoadProductsFromDbAsync();
         }
 
@@ -138,76 +141,72 @@ namespace GUI.Forms.Sales
         {
             try
             {
-                if (Program.ServiceProvider == null) return;
+                if (Program.ServiceProvider == null)
+                {
+                    _productLoadFailed = true;
+                    SafeUi(() => ApplyFilter());
+                    return;
+                }
 
                 using var scope = Program.ServiceProvider.CreateScope();
                 var productService = scope.ServiceProvider.GetService<IProductService>();
-                if (productService == null) return;
+                if (productService == null)
+                {
+                    _productLoadFailed = true;
+                    SafeUi(() => ApplyFilter());
+                    return;
+                }
 
                 var dbProducts = await productService.GetAllAsync();
-                if (dbProducts == null || dbProducts.Count == 0) return;
+                _productLoadFailed = false;
 
-                void ApplyProducts()
+                SafeUi(() =>
                 {
-                    if (IsDisposed) return;
-
                     _allProducts.Clear();
-                    foreach (var p in dbProducts)
+                    if (dbProducts != null)
                     {
-                        _allProducts.Add(new ProductItem(
-                            p.Id,
-                            p.Name,
-                            p.Price,
-                            p.StockQuantity,
-                            p.CategoryId,
-                            p.Barcode ?? "",
-                            p.ImageUrl
-                        ));
+                        foreach (var p in dbProducts)
+                        {
+                            _allProducts.Add(new ProductItem(
+                                p.Id,
+                                p.Name,
+                                p.Price,
+                                p.StockQuantity,
+                                p.CategoryId,
+                                p.Barcode ?? "",
+                                p.ImageUrl
+                            ));
+                        }
                     }
                     ApplyFilter();
-                }
-
-                // POSControl thường được tạo trong lúc MainForm đang Load: lúc này handle
-                // chưa tồn tại -> BeginInvoke sẽ throw và bị catch ở dưới -> chỉ còn hàng giả.
-                if (IsHandleCreated)
-                    BeginInvoke(new Action(ApplyProducts));
-                else
-                {
-                    EventHandler? onHandleCreated = null;
-                    onHandleCreated = (_, _) =>
-                    {
-                        HandleCreated -= onHandleCreated;
-                        if (!IsDisposed)
-                            BeginInvoke(new Action(ApplyProducts));
-                    };
-                    HandleCreated += onHandleCreated;
-                }
+                });
             }
             catch
             {
-                // Giữ danh sách sản phẩm mẫu nếu không đọc được CSDL.
+                _productLoadFailed = true;
+                SafeUi(() =>
+                {
+                    _allProducts.Clear();
+                    ApplyFilter();
+                });
             }
         }
 
-        private void LoadFakeProducts()
+        private void SafeUi(Action action)
         {
-            _allProducts.Clear();
-            _allProducts.AddRange(new[]
+            if (IsDisposed) return;
+            if (IsHandleCreated)
             {
-                new ProductItem(1,  "Chuột Logitech G102", 5000, 50, 1, "880123456789", "g102.jpg"),
-                new ProductItem(2,  "Chuột Razer DeathAdder Essential", 550000, 30, 1, "880123456790", "deathadder.jpg"),
-                new ProductItem(3,  "Bàn phím cơ Akko 3087", 1200000, 20, 2, "880123456791", "akko3087.jpg"),
-                new ProductItem(4,  "Bàn phím DareU EK810", 600000, 45, 2, "880123456792", "dareu-ek810.jpg"),
-                new ProductItem(5,  "Tai nghe HyperX Cloud II", 1800000, 15, 3, "880123456793", "hyperx-cloud2.jpg"),
-                new ProductItem(6,  "Tai nghe Sony WH-1000XM4", 6500000, 10, 3, "880123456794", "sony-xm4.jpg"),
-                new ProductItem(7,  "Màn hình LG 24MP60G", 3200000, 25, 4, "880123456795", "lg-24mp60g.jpg"),
-                new ProductItem(8,  "Lót chuột Corsair MM300", 350000, 100, 5, "880123456796", "corsair-mm300.jpg"),
-                new ProductItem(9,  "Chuột không dây Logitech MX Master 3S", 2500000, 15, 1, "880123456801", "mx-master3s.jpg"),
-                new ProductItem(10, "RAM Corsair Vengeance RGB Pro 16GB (2x8GB)", 1450000, 50, 13, "880123456809", "corsair-vengeance.jpg"),
-                new ProductItem(11, "Ổ cứng SSD Samsung 980 PRO 1TB PCIe 4.0", 2300000, 40, 15, "880123456810", "samsung-980pro.jpg"),
-                new ProductItem(12, "Balo Laptop Targus 15.6 inch", 750000, 60, 8, "880123456815", "targus-156.jpg"),
-                new ProductItem(13, "Ghế Gaming DXRacer Master Series", 8500000, 5, 10, "880123456818", "dxracer.jpg"),
-            });
+                BeginInvoke(action);
+                return;
+            }
+            EventHandler? onHandleCreated = null;
+            onHandleCreated = (_, _) =>
+            {
+                HandleCreated -= onHandleCreated;
+                if (!IsDisposed) BeginInvoke(action);
+            };
+            HandleCreated += onHandleCreated;
         }
 
         // ---------- Chip danh mục (đọc từ bảng Categories thay vì hardcode) ----------
@@ -416,15 +415,32 @@ namespace GUI.Forms.Sales
 
             if (products.Count == 0)
             {
-                string emptyText = txtSearch.Text.Trim().Length == 0 && _selectedCategoryId != 0
-                    ? "Danh mục này hiện chưa có sản phẩm."
-                    : "Không tìm thấy sản phẩm.";
+                string emptyText;
+                Color emptyColor = Color.FromArgb(160, 164, 174);
+                if (_productLoadFailed)
+                {
+                    emptyText = "Không thể tải danh sách sản phẩm từ cơ sở dữ liệu.";
+                    emptyColor = Color.FromArgb(220, 38, 38);
+                }
+                else if (_allProducts.Count == 0)
+                {
+                    emptyText = "Chưa có sản phẩm nào trong cơ sở dữ liệu.";
+                }
+                else if (txtSearch.Text.Trim().Length == 0 && _selectedCategoryId != 0)
+                {
+                    emptyText = "Danh mục này hiện chưa có sản phẩm.";
+                }
+                else
+                {
+                    emptyText = "Không tìm thấy sản phẩm.";
+                }
+
                 pnlGrid.Controls.Add(new Label
                 {
                     Text = emptyText,
                     AutoSize = true,
                     Font = new Font("Segoe UI", 11F),
-                    ForeColor = Color.FromArgb(160, 164, 174),
+                    ForeColor = emptyColor,
                     Location = new Point(8, GridPad)
                 });
             }
@@ -608,10 +624,20 @@ namespace GUI.Forms.Sales
             _cart.RemoveAll(x => x.ProductId == productId);
             RefreshCart();
         }
+        private bool IsNamedCustomer => _selectedCustomer != null && _selectedCustomer.Phone != "0000000000";
+
+        private decimal CalcPointDiscount(decimal subtotal, decimal manualDiscount)
+        {
+            if (!IsNamedCustomer || _redeemedPoints <= 0) return 0m;
+            return Math.Min(_redeemedPoints * PointRedeemValueVnd, Math.Max(0, subtotal - manualDiscount));
+        }
+
         private decimal CalcTotal()
         {
             decimal subtotal = _cart.Sum(x => x.LineTotal);
-            return Math.Max(0, subtotal - _discount + _tax);
+            decimal manualDiscount = Math.Min(_discount, subtotal);
+            decimal pointDiscount = CalcPointDiscount(subtotal, manualDiscount);
+            return Math.Max(0, subtotal - manualDiscount - pointDiscount + _tax);
         }
         // Vẽ lại danh sách giỏ hàng và tính lại tổng tiền
         private void RefreshCart()
@@ -637,6 +663,11 @@ namespace GUI.Forms.Sales
             flpCart.ResumeLayout();
 
             decimal subtotal = _cart.Sum(x => x.LineTotal);
+            if (_cart.Count == 0)
+            {
+                _redeemedPoints = 0;
+            }
+
             // Tự động tính lại tiền giảm theo subtotal mới nếu giảm theo %
             if (_isDiscountPercent && _discountPercent > 0)
             {
@@ -647,13 +678,33 @@ namespace GUI.Forms.Sales
                 _discount = Math.Min(_discount, subtotal);
             }
 
-            decimal total = Math.Max(0, subtotal - _discount + _tax);
-            lblSubtotal.Text = Money(subtotal);
-            if (_discount > 0)
+            // Giới hạn điểm đổi theo số điểm hiện có và tổng tiền sau giảm giá thủ công
+            if (!IsNamedCustomer || _selectedCustomer == null || _selectedCustomer.RewardPoints <= 0)
             {
-                lblDiscount.Text = _isDiscountPercent
-                    ? $"-{Money(_discount)} ({_discountPercent:0.#}%) ✎"
-                    : $"-{Money(_discount)} ✎";
+                _redeemedPoints = 0;
+            }
+            else
+            {
+                int maxByTotal = (int)Math.Floor(Math.Max(0, subtotal - _discount) / PointRedeemValueVnd);
+                int maxAllowed = Math.Min(_selectedCustomer.RewardPoints, maxByTotal);
+                if (_redeemedPoints > maxAllowed) _redeemedPoints = Math.Max(0, maxAllowed);
+            }
+
+            decimal pointDiscount = CalcPointDiscount(subtotal, _discount);
+            decimal totalDiscount = Math.Min(subtotal, _discount + pointDiscount);
+            decimal total = Math.Max(0, subtotal - totalDiscount + _tax);
+
+            lblSubtotal.Text = Money(subtotal);
+            if (totalDiscount > 0)
+            {
+                if (_discount > 0 && pointDiscount > 0)
+                    lblDiscount.Text = $"-{Money(totalDiscount)} (Đổi {_redeemedPoints}⭐) ✎";
+                else if (pointDiscount > 0)
+                    lblDiscount.Text = $"-{Money(pointDiscount)} (Đổi {_redeemedPoints}⭐) ✎";
+                else if (_isDiscountPercent)
+                    lblDiscount.Text = $"-{Money(_discount)} ({_discountPercent:0.#}%) ✎";
+                else
+                    lblDiscount.Text = $"-{Money(_discount)} ✎";
                 lblDiscount.ForeColor = Color.FromArgb(220, 38, 38);
             }
             else
@@ -664,6 +715,7 @@ namespace GUI.Forms.Sales
 
             lblTax.Text = Money(_tax);
             lblTotal.Text = Money(total);
+            UpdateRedeemButton();
         }
 
 
@@ -766,7 +818,7 @@ namespace GUI.Forms.Sales
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Dock = DockStyle.Right,
-                Width = 75,
+                Width = 72,
                 Margin = new Padding(4, 4, 0, 4)
             };
             btnSelectCustomer.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
@@ -775,7 +827,9 @@ namespace GUI.Forms.Sales
                 if (_selectedCustomer != null)
                 {
                     _selectedCustomer = null;
+                    _redeemedPoints = 0;
                     UpdateCustomerCard();
+                    RefreshCart();
                 }
                 else
                 {
@@ -783,7 +837,32 @@ namespace GUI.Forms.Sales
                 }
             };
 
+            btnRedeemPoints = new Button
+            {
+                Text = "⭐ Đổi điểm",
+                Font = new Font("Segoe UI Semibold", 8.2F),
+                ForeColor = Color.FromArgb(180, 83, 9),
+                BackColor = Color.FromArgb(254, 243, 199),
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand,
+                Dock = DockStyle.Right,
+                Width = 88,
+                Visible = false,
+                Margin = new Padding(4, 4, 4, 4)
+            };
+            btnRedeemPoints.FlatAppearance.BorderColor = Color.FromArgb(252, 211, 77);
+            btnRedeemPoints.Click += (s, e) => OpenRedeemPointsDialog();
+
+            var pnlBtnGap = new Panel
+            {
+                Dock = DockStyle.Right,
+                Width = 4,
+                BackColor = Color.Transparent
+            };
+
             pnlCustomerHeader.Controls.Add(pnlText);
+            pnlCustomerHeader.Controls.Add(btnRedeemPoints);
+            pnlCustomerHeader.Controls.Add(pnlBtnGap);
             pnlCustomerHeader.Controls.Add(btnSelectCustomer);
             pnlCustomerHeader.Controls.Add(picUser);
 
@@ -795,6 +874,27 @@ namespace GUI.Forms.Sales
             pnlRight.Controls.Add(pnlCustomerHeader);
             lblTitle.SendToBack();
             pnlCustomerHeader.SendToBack(); // thứ tự dock: lblTitle (trên cùng), pnlCustomerHeader (thứ 2), flpCart (fill), pnlSummary (dưới)
+        }
+
+        private void UpdateRedeemButton()
+        {
+            if (btnRedeemPoints == null) return;
+            bool canShow = IsNamedCustomer && _selectedCustomer != null && _selectedCustomer.RewardPoints > 0;
+            btnRedeemPoints.Visible = canShow;
+            if (!canShow) return;
+
+            if (_redeemedPoints > 0)
+            {
+                btnRedeemPoints.Text = $"⭐ -{_redeemedPoints}";
+                btnRedeemPoints.BackColor = Color.FromArgb(253, 230, 138);
+                btnRedeemPoints.ForeColor = Color.FromArgb(146, 64, 14);
+            }
+            else
+            {
+                btnRedeemPoints.Text = "⭐ Đổi điểm";
+                btnRedeemPoints.BackColor = Color.FromArgb(254, 243, 199);
+                btnRedeemPoints.ForeColor = Color.FromArgb(180, 83, 9);
+            }
         }
 
         private void UpdateCustomerCard()
@@ -815,6 +915,123 @@ namespace GUI.Forms.Sales
                 btnSelectCustomer.Text = "🔍 Chọn";
                 btnSelectCustomer.ForeColor = Color.FromArgb(0, 112, 243);
             }
+            UpdateRedeemButton();
+        }
+
+        private void OpenRedeemPointsDialog()
+        {
+            if (!IsNamedCustomer || _selectedCustomer == null) return;
+            if (_cart.Count == 0)
+            {
+                MessageBox.Show("Vui lòng thêm sản phẩm vào giỏ hàng trước khi đổi điểm thưởng.",
+                    "Đổi điểm thưởng", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            decimal subtotal = _cart.Sum(x => x.LineTotal);
+            decimal availableAmount = Math.Max(0, subtotal - _discount);
+            int maxByTotal = (int)Math.Floor(availableAmount / PointRedeemValueVnd);
+            int maxRedeem = Math.Min(_selectedCustomer.RewardPoints, maxByTotal);
+
+            if (maxRedeem <= 0)
+            {
+                string msg = _selectedCustomer.RewardPoints <= 0
+                    ? "Khách hàng hiện chưa có điểm thưởng để đổi."
+                    : $"Giá trị đơn hàng sau giảm giá ({Money(availableAmount)}) chưa đủ để đổi điểm (tối thiểu {Money(PointRedeemValueVnd)}).";
+                MessageBox.Show(msg, "Đổi điểm thưởng", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            using var dlg = new Form
+            {
+                Text = "Đổi điểm thưởng giảm giá",
+                Size = new Size(380, 260),
+                StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog,
+                MaximizeBox = false,
+                MinimizeBox = false,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 9.5F)
+            };
+
+            var lblInfo = new Label
+            {
+                Text = $"Khách hàng: {_selectedCustomer.Name}\nĐiểm hiện có: {_selectedCustomer.RewardPoints:N0}⭐  •  Tỷ lệ: 1 điểm = {Money(PointRedeemValueVnd)}\nTối đa có thể đổi cho đơn này: {maxRedeem:N0}⭐",
+                Location = new Point(20, 16),
+                Size = new Size(330, 56),
+                ForeColor = Color.FromArgb(51, 65, 85)
+            };
+
+            var lblInput = new Label
+            {
+                Text = "Số điểm muốn đổi:",
+                Location = new Point(20, 82),
+                AutoSize = true,
+                Font = new Font("Segoe UI Semibold", 9.5F)
+            };
+
+            var numPoints = new NumericUpDown
+            {
+                Location = new Point(165, 79),
+                Width = 100,
+                Minimum = 0,
+                Maximum = maxRedeem,
+                Value = Math.Min(_redeemedPoints, maxRedeem),
+                ThousandsSeparator = true,
+                TextAlign = HorizontalAlignment.Right
+            };
+
+            var lblPreview = new Label
+            {
+                Location = new Point(20, 118),
+                Size = new Size(330, 26),
+                Font = new Font("Segoe UI", 10.5F, FontStyle.Bold),
+                ForeColor = Color.FromArgb(22, 163, 74)
+            };
+
+            void UpdatePreview() =>
+                lblPreview.Text = $"Giảm giá từ điểm: -{Money(numPoints.Value * PointRedeemValueVnd)}";
+            numPoints.ValueChanged += (_, _) => UpdatePreview();
+            UpdatePreview();
+
+            var btnZero = new Button { Text = "0 điểm", Location = new Point(20, 148), Size = new Size(72, 28), FlatStyle = FlatStyle.Flat };
+            var btnHalf = new Button { Text = "50%", Location = new Point(98, 148), Size = new Size(64, 28), FlatStyle = FlatStyle.Flat };
+            var btnMax = new Button { Text = "Tối đa", Location = new Point(168, 148), Size = new Size(76, 28), FlatStyle = FlatStyle.Flat };
+            btnZero.Click += (_, _) => numPoints.Value = 0;
+            btnHalf.Click += (_, _) => numPoints.Value = maxRedeem / 2;
+            btnMax.Click += (_, _) => numPoints.Value = maxRedeem;
+
+            var btnOk = new Button
+            {
+                Text = "Áp dụng",
+                DialogResult = DialogResult.OK,
+                Location = new Point(178, 185),
+                Size = new Size(90, 32),
+                BackColor = Color.FromArgb(0, 112, 243),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI Semibold", 9.5F)
+            };
+            btnOk.FlatAppearance.BorderSize = 0;
+
+            var btnCancel = new Button
+            {
+                Text = "Hủy",
+                DialogResult = DialogResult.Cancel,
+                Location = new Point(276, 185),
+                Size = new Size(74, 32),
+                FlatStyle = FlatStyle.Flat
+            };
+
+            dlg.Controls.AddRange(new Control[] { lblInfo, lblInput, numPoints, lblPreview, btnZero, btnHalf, btnMax, btnOk, btnCancel });
+            dlg.AcceptButton = btnOk;
+            dlg.CancelButton = btnCancel;
+
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+            {
+                _redeemedPoints = (int)numPoints.Value;
+                RefreshCart();
+            }
         }
 
         private void OpenCustomerLookupDialog()
@@ -825,15 +1042,14 @@ namespace GUI.Forms.Sales
             using var dlg = new CustomerLookupDialog(customerService);
             if (dlg.ShowDialog(this) == DialogResult.OK)
             {
-                if (dlg.IsWalkInCustomer)
+                var nextCustomer = dlg.IsWalkInCustomer ? null : dlg.SelectedCustomer;
+                if (nextCustomer?.Id != _selectedCustomer?.Id)
                 {
-                    _selectedCustomer = null;
+                    _redeemedPoints = 0;
                 }
-                else
-                {
-                    _selectedCustomer = dlg.SelectedCustomer;
-                }
+                _selectedCustomer = nextCustomer;
                 UpdateCustomerCard();
+                RefreshCart();
             }
         }
 
@@ -854,9 +1070,14 @@ namespace GUI.Forms.Sales
                 return;
             }
 
+            decimal subtotal = _cart.Sum(x => x.LineTotal);
+            decimal manualDiscount = Math.Min(_discount, subtotal);
+            decimal pointDiscount = CalcPointDiscount(subtotal, manualDiscount);
+            decimal totalDiscount = Math.Min(subtotal, manualDiscount + pointDiscount);
+            int redeemedUsed = pointDiscount > 0 ? _redeemedPoints : 0;
             decimal total = CalcTotal();
 
-            using var frm = new PaymentForm(total, _cart, _discount, _tax);
+            using var frm = new PaymentForm(total, _cart, totalDiscount, _tax);
             if (frm.ShowDialog(this) != DialogResult.OK) return;
 
             string invoiceNo = "";
@@ -869,12 +1090,11 @@ namespace GUI.Forms.Sales
                 {
                     using var scope = Program.ServiceProvider.CreateScope();
                     var invoiceService = scope.ServiceProvider.GetRequiredService<IInvoiceService>();
+                    var customerService = scope.ServiceProvider.GetRequiredService<ICustomerService>();
 
-                    decimal subtotal = _cart.Sum(x => x.LineTotal);
-
-                    // Phân bổ giảm giá xuống từng dòng theo tỷ lệ LineTotal / SubTotal
+                    // Phân bổ tổng giảm giá (thủ công + đổi điểm) xuống từng dòng theo tỷ lệ LineTotal / SubTotal
                     var invoiceItems = new List<CreateSaleInvoiceItemDto>();
-                    decimal remainingDiscount = _discount;
+                    decimal remainingDiscount = totalDiscount;
 
                     for (int itemIdx = 0; itemIdx < _cart.Count; itemIdx++)
                     {
@@ -882,7 +1102,7 @@ namespace GUI.Forms.Sales
                         decimal itemSubtotal = item.LineTotal;
                         decimal alloc = 0;
 
-                        if (subtotal > 0 && _discount > 0)
+                        if (subtotal > 0 && totalDiscount > 0)
                         {
                             if (itemIdx == _cart.Count - 1)
                             {
@@ -890,7 +1110,7 @@ namespace GUI.Forms.Sales
                             }
                             else
                             {
-                                alloc = Math.Round(_discount * (itemSubtotal / subtotal), 0);
+                                alloc = Math.Round(totalDiscount * (itemSubtotal / subtotal), 0);
                                 alloc = Math.Min(alloc, remainingDiscount);
                                 remainingDiscount -= alloc;
                             }
@@ -908,12 +1128,23 @@ namespace GUI.Forms.Sales
                         ));
                     }
 
-                    int customerId = _selectedCustomer?.Id ?? 4; // 4 là Khách lẻ trong CSDL
+                    // Tra cứu động khách lẻ theo SĐT 0000000000 thay vì hardcode Id = 4
+                    int customerId;
+                    if (_selectedCustomer != null)
+                    {
+                        customerId = _selectedCustomer.Id;
+                    }
+                    else
+                    {
+                        var walkIns = await customerService.SearchCustomersAsync("0000000000");
+                        var walkIn = walkIns.FirstOrDefault(c => c.Phone == "0000000000");
+                        customerId = walkIn?.Id ?? 4;
+                    }
 
                     var dto = new CreateSaleInvoiceDto(
                         CustomerId: customerId,
                         SubTotal: subtotal,
-                        DiscountAmount: _discount,
+                        DiscountAmount: totalDiscount,
                         TotalAmount: total,
                         PaymentMethod: frm.SelectedMethod,
                         Items: invoiceItems
@@ -921,10 +1152,20 @@ namespace GUI.Forms.Sales
 
                     invoiceNo = await invoiceService.CreateSaleInvoiceAsync(dto);
 
-                    // Tự động tích điểm thưởng cho khách hàng nếu là khách định danh
-                    if (_selectedCustomer != null && _selectedCustomer.Id != 4 && _selectedCustomer.Phone != "0000000000")
+                    // Thông báo cập nhật cảnh báo tồn kho trên MainForm ngay sau khi bán hàng
+                    StockEvents.RaiseChanged();
+
+                    // Xử lý trừ điểm đổi thưởng (nếu có) và cộng điểm tích lũy cho khách định danh
+                    if (IsNamedCustomer && _selectedCustomer != null)
                     {
-                        var customerService = scope.ServiceProvider.GetRequiredService<ICustomerService>();
+                        if (redeemedUsed > 0)
+                        {
+                            await customerService.AdjustPointsAsync(
+                                _selectedCustomer.Id,
+                                -redeemedUsed,
+                                $"Đổi điểm giảm giá hóa đơn {invoiceNo}");
+                        }
+
                         earnedPoints = await customerService.EarnRewardPointsAsync(_selectedCustomer.Id, total);
                     }
                 }
@@ -936,9 +1177,16 @@ namespace GUI.Forms.Sales
                 return;
             }
 
-            string pointsNotice = earnedPoints > 0
-                ? $"\n⭐ Tích điểm: {_selectedCustomer!.Name} được cộng +{earnedPoints} điểm thưởng (Tổng điểm: {_selectedCustomer.RewardPoints + earnedPoints} ⭐)!"
-                : "";
+            string pointsNotice = "";
+            if (IsNamedCustomer && _selectedCustomer != null && (redeemedUsed > 0 || earnedPoints > 0))
+            {
+                int finalPoints = _selectedCustomer.RewardPoints - redeemedUsed + earnedPoints;
+                if (redeemedUsed > 0)
+                    pointsNotice += $"\n🎁 Đổi điểm: -{redeemedUsed:N0} điểm (-{Money(pointDiscount)})";
+                if (earnedPoints > 0)
+                    pointsNotice += $"\n⭐ Tích điểm: {_selectedCustomer.Name} được cộng +{earnedPoints:N0} điểm thưởng";
+                pointsNotice += $"\n   Tổng điểm hiện tại: {finalPoints:N0} ⭐";
+            }
 
             MessageBox.Show(
                 $"Thanh toán thành công!\n\n" +
@@ -950,12 +1198,20 @@ namespace GUI.Forms.Sales
                 "Hóa đơn đã được lưu vào hệ thống và trừ tồn kho thành công.",
                 "Thanh toán hoàn tất", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
+            if (frm.PrintInvoice && !string.IsNullOrWhiteSpace(invoiceNo) && Program.ServiceProvider != null)
+            {
+                var scopeFactory = Program.ServiceProvider.GetRequiredService<IServiceScopeFactory>();
+                using var frmPrint = new GUI.Forms.InvoiceAndReturn.PrintInvoiceForm(scopeFactory, invoiceNo, earnedPoints);
+                frmPrint.ShowDialog(this);
+            }
+
             // Xóa giỏ hàng và làm mới tồn kho
             _cart.Clear();
             _discount = 0;
             _discountPercent = 0;
             _isDiscountPercent = false;
             _discountReason = "";
+            _redeemedPoints = 0;
             _selectedCustomer = null;
             UpdateCustomerCard();
             RefreshCart();
