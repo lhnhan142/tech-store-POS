@@ -100,7 +100,27 @@ namespace GUI.Forms.Main
         {
             string name = AppSession.CurrentFullName ?? "Quản trị viên";
             string role = AppSession.CurrentRole ?? "Admin";
+
+            lblUserInfo.AutoEllipsis = true;
+            lblUserInfo.TextAlign = ContentAlignment.MiddleRight;
+            lblUserInfo.MaximumSize = new Size(420, 40);
+            lblUserInfo.MinimumSize = new Size(270, 40);
             lblUserInfo.Text = $"👤 {name}  •  {role}";
+
+            // Nếu chuỗi dài (đặc biệt với vai trò nhân viên bán hàng), chuyển vai trò sang tên ngắn
+            // để không bị xuống dòng từng từ trong header.
+            if (TextRenderer.MeasureText(lblUserInfo.Text, lblUserInfo.Font).Width > 390)
+            {
+                string shortRole = role switch
+                {
+                    RoleNames.Sales => "NV bán hàng",
+                    RoleNames.Warehouse => "NV kho",
+                    RoleNames.Manager => "Quản lý",
+                    RoleNames.Admin => "Admin",
+                    _ => role
+                };
+                lblUserInfo.Text = $"👤 {name}  •  {shortRole}";
+            }
         }
 
         /// <summary>

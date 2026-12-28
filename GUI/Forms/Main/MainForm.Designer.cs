@@ -100,11 +100,14 @@ namespace GUI.Forms.Main
             lblUserInfo.Location = new Point(860, 10);
             lblUserInfo.Name = "lblUserInfo";
             lblUserInfo.Padding = new Padding(0, 0, 15, 0);
-            lblUserInfo.Size = new Size(270, 40);
+            lblUserInfo.Size = new Size(360, 40);
+            lblUserInfo.MaximumSize = new Size(420, 40);
+            lblUserInfo.MinimumSize = new Size(270, 40);
             lblUserInfo.TabIndex = 2;
             lblUserInfo.Text = "👤 Quản trị viên";
             lblUserInfo.TextAlign = ContentAlignment.MiddleRight;
             lblUserInfo.UseMnemonic = false;
+            lblUserInfo.AutoEllipsis = true;
             // 
             // btnLogout
             // 

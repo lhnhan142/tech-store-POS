@@ -247,7 +247,9 @@ namespace GUI.Forms.InvoiceAndReturn
                 Name = "colQty",
                 HeaderText = "SL trả",
                 DataPropertyName = "TotalReturnedQty",
-                Width = 80,
+                Width = 95,
+                MinimumWidth = 95,
+                HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter, WrapMode = DataGridViewTriState.False } },
                 DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter, Font = InvoiceTheme.BodyBoldFont }
             });
 
@@ -257,7 +259,9 @@ namespace GUI.Forms.InvoiceAndReturn
                 HeaderText = "Tổng tiền hoàn",
                 DataPropertyName = "TotalRefundAmountText",
                 DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight, Font = InvoiceTheme.BodyBoldFont, ForeColor = InvoiceTheme.Danger },
-                Width = 140
+                Width = 150,
+                MinimumWidth = 150,
+                HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleRight, WrapMode = DataGridViewTriState.False } }
             });
 
             _dgvTopProducts.Columns.Add(new DataGridViewTextBoxColumn
@@ -265,7 +269,9 @@ namespace GUI.Forms.InvoiceAndReturn
                 Name = "colReqCount",
                 HeaderText = "Số yêu cầu",
                 DataPropertyName = "RequestCount",
-                Width = 90,
+                Width = 110,
+                MinimumWidth = 110,
+                HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter, WrapMode = DataGridViewTriState.False } },
                 DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter }
             });
         }
@@ -288,7 +294,9 @@ namespace GUI.Forms.InvoiceAndReturn
                 Name = "colReqCount",
                 HeaderText = "Số vụ",
                 DataPropertyName = "RequestCount",
-                Width = 80,
+                Width = 90,
+                MinimumWidth = 90,
+                HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleCenter, WrapMode = DataGridViewTriState.False } },
                 DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleCenter, Font = InvoiceTheme.BodyBoldFont }
             });
 
@@ -298,7 +306,9 @@ namespace GUI.Forms.InvoiceAndReturn
                 HeaderText = "Tiền hoàn",
                 DataPropertyName = "TotalRefundAmountText",
                 DefaultCellStyle = { Alignment = DataGridViewContentAlignment.MiddleRight },
-                Width = 120
+                Width = 130,
+                MinimumWidth = 130,
+                HeaderCell = { Style = { Alignment = DataGridViewContentAlignment.MiddleRight, WrapMode = DataGridViewTriState.False } }
             });
         }
 
