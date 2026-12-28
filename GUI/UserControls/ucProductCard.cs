@@ -61,17 +61,19 @@ namespace GUI.UserControls
 
                 // Bố trí đáy thẻ: Giá - Chi tiết - Tồn kho, không để nút che giá.
                 int bottomWidth = pnlBottom.ClientSize.Width;
-                int stockWidth = 66;
-                lblPrice.Location = new Point(8, 0);
-                lblPrice.Size = new Size(Math.Max(70, bottomWidth - stockWidth - 12), pnlBottom.Height);
+                int stockWidth = this.S(66);
+                lblPrice.Location = new Point(this.S(8), 0);
+                lblPrice.Size = new Size(Math.Max(this.S(70), bottomWidth - stockWidth - this.S(12)), pnlBottom.Height);
                 lblPrice.TextAlign = ContentAlignment.MiddleLeft;
 
-                lblStock.Location = new Point(bottomWidth - stockWidth - 4, 0);
+                lblStock.Location = new Point(bottomWidth - stockWidth - this.S(4), 0);
                 lblStock.Size = new Size(stockWidth, pnlBottom.Height);
                 lblStock.TextAlign = ContentAlignment.MiddleRight;
 
-                _btnDetail.Size = new Size(76, 28);
-                _btnDetail.Location = new Point(Math.Max(4, Width - _btnDetail.Width - 6), 38);
+                // Nút "Chi tiết" nằm góc phải phía trên ảnh, ngay dưới ô "So sánh"; kích thước nhân theo DPI
+                _btnDetail.Size = new Size(this.S(68), this.S(26));
+                _btnDetail.Location = new Point(Math.Max(this.S(4), Width - _btnDetail.Width - this.S(6)),
+                    _chkCompare.Bottom + this.S(6));
             }
 
             _chkCompare.Text = "So sánh";
@@ -83,18 +85,19 @@ namespace GUI.UserControls
             Controls.Add(_chkCompare);
             Controls.SetChildIndex(_chkCompare, 0); // đưa lên trước ảnh, nếu không sẽ bị che
 
-            _btnDetail.Text = "Chi tiết";
-            _btnDetail.Font = new Font("Segoe UI", 7.5F, FontStyle.Bold);
-            _btnDetail.ForeColor = Color.FromArgb(0, 112, 243);
-            _btnDetail.Dock = DockStyle.None;
             lblPrice.Dock = DockStyle.None;
             lblStock.Dock = DockStyle.None;
-            _btnDetail.BackColor = Color.White;
+            _btnDetail.Text = "Chi tiết";
+            _btnDetail.Font = new Font("Segoe UI Semibold", 8F);
+            _btnDetail.ForeColor = AppTheme.Primary;
+            _btnDetail.BackColor = AppTheme.Surface;
             _btnDetail.FlatStyle = FlatStyle.Flat;
-            _btnDetail.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
+            _btnDetail.FlatAppearance.BorderColor = AppTheme.Border;
+            _btnDetail.FlatAppearance.MouseOverBackColor = UiKit.InputFocusBg;
+            _btnDetail.UseVisualStyleBackColor = false;
+            _btnDetail.UseMnemonic = false;
             _btnDetail.Cursor = Cursors.Hand;
             _btnDetail.Dock = DockStyle.None;
-            _btnDetail.Width = 62;
             _btnDetail.Margin = Padding.Empty;
             _btnDetail.Click += (_, _) => DetailRequested?.Invoke(this, _productId);
             Controls.Add(_btnDetail);
@@ -110,8 +113,6 @@ namespace GUI.UserControls
                 c.Cursor = Cursors.Hand;
             }
 
-            _btnDetail.MouseEnter += (_, _) => _btnDetail.BackColor = Color.FromArgb(239, 246, 255);
-            _btnDetail.MouseLeave += (_, _) => _btnDetail.BackColor = Color.White;
             AdjustLayout();
         }
 
@@ -180,4 +181,4 @@ namespace GUI.UserControls
         {
         }
     }
-}
+}
