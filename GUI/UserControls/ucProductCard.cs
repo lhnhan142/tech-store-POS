@@ -16,8 +16,10 @@ namespace GUI.UserControls
         private static readonly ToolTip _nameTip = new();
         public event EventHandler<int>? ProductClicked;
         public event Action<int, bool>? CompareToggled;
+        public event EventHandler<int>? DetailRequested;
         private int _productId;
         private readonly CheckBox _chkCompare = new();
+        private readonly Button _btnDetail = new();
 
         // Cache ảnh theo đường dẫn: lọc/tìm kiếm tạo lại hàng trăm thẻ liên tục,
         // không đọc lại cùng một file từ đĩa mỗi lần -> POS khởi động/lọc nhanh hơn.
@@ -56,6 +58,20 @@ namespace GUI.UserControls
                 int desiredPicHeight = (int)((Width - Padding.Horizontal) * 0.68);
                 picImage.Height = Math.Min(maxPicHeight, desiredPicHeight);
                 _chkCompare.Location = new Point(Math.Max(4, Width - _chkCompare.Width - 6), 4);
+
+                // Bố trí đáy thẻ: Giá - Chi tiết - Tồn kho, không để nút che giá.
+                int bottomWidth = pnlBottom.ClientSize.Width;
+                int stockWidth = 66;
+                lblPrice.Location = new Point(8, 0);
+                lblPrice.Size = new Size(Math.Max(70, bottomWidth - stockWidth - 12), pnlBottom.Height);
+                lblPrice.TextAlign = ContentAlignment.MiddleLeft;
+
+                lblStock.Location = new Point(bottomWidth - stockWidth - 4, 0);
+                lblStock.Size = new Size(stockWidth, pnlBottom.Height);
+                lblStock.TextAlign = ContentAlignment.MiddleRight;
+
+                _btnDetail.Size = new Size(76, 28);
+                _btnDetail.Location = new Point(Math.Max(4, Width - _btnDetail.Width - 6), 38);
             }
 
             _chkCompare.Text = "So sánh";
@@ -67,6 +83,24 @@ namespace GUI.UserControls
             Controls.Add(_chkCompare);
             Controls.SetChildIndex(_chkCompare, 0); // đưa lên trước ảnh, nếu không sẽ bị che
 
+            _btnDetail.Text = "Chi tiết";
+            _btnDetail.Font = new Font("Segoe UI", 7.5F, FontStyle.Bold);
+            _btnDetail.ForeColor = Color.FromArgb(0, 112, 243);
+            _btnDetail.Dock = DockStyle.None;
+            lblPrice.Dock = DockStyle.None;
+            lblStock.Dock = DockStyle.None;
+            _btnDetail.BackColor = Color.White;
+            _btnDetail.FlatStyle = FlatStyle.Flat;
+            _btnDetail.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
+            _btnDetail.Cursor = Cursors.Hand;
+            _btnDetail.Dock = DockStyle.None;
+            _btnDetail.Width = 62;
+            _btnDetail.Margin = Padding.Empty;
+            _btnDetail.Click += (_, _) => DetailRequested?.Invoke(this, _productId);
+            Controls.Add(_btnDetail);
+            Controls.SetChildIndex(_btnDetail, 0);
+            _btnDetail.BringToFront();
+
             Resize += (s, e) => AdjustLayout();
 
             // Click vào bất kỳ chỗ nào trên thẻ đều tính là chọn sản phẩm
@@ -75,6 +109,10 @@ namespace GUI.UserControls
                 c.Click += (s, e) => ProductClicked?.Invoke(this, _productId);
                 c.Cursor = Cursors.Hand;
             }
+
+            _btnDetail.MouseEnter += (_, _) => _btnDetail.BackColor = Color.FromArgb(239, 246, 255);
+            _btnDetail.MouseLeave += (_, _) => _btnDetail.BackColor = Color.White;
+            AdjustLayout();
         }
 
         public void SetData(int id, string name, decimal price, int stock, string? imagePath)

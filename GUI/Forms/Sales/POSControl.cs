@@ -668,6 +668,7 @@ namespace GUI.Forms.Sales
                 string? img = ImagePathOf(p.ImageFile);   // ĐỔI 4: truyền đường dẫn ảnh thay vì null
                 card.SetData(p.Id, p.Name, p.Price, p.Stock, img);
                 card.ProductClicked += (s, id) => AddToCart(p.Id, p.Name, p.Price, p.Stock, img);
+                card.DetailRequested += (_, id) => OpenProductDetail(p, img);
                 card.CompareToggled += (_, on) => ToggleCompare(p, on);
                 card.CompareSelected = _compareItems.Any(x => x.Id == p.Id);
                 pnlGrid.Controls.Add(card);
@@ -831,6 +832,25 @@ namespace GUI.Forms.Sales
                 _compareItems.RemoveAll(x => x.Id == p.Id);
             }
             RefreshCompareBar();
+        }
+
+        private void OpenProductDetail(ProductItem p, string? imagePath)
+        {
+            string categoryName = _categoryNames.TryGetValue(p.CategoryId, out var name)
+                ? name
+                : "Chưa phân loại";
+
+            using var dlg = new ProductDetailForm(
+                p.Id,
+                p.Name,
+                p.Price,
+                p.Stock,
+                p.Barcode,
+                categoryName,
+                p.BrandName,
+                imagePath,
+                p.Specs);
+            dlg.ShowDialog(this);
         }
 
         private void OpenCompareForm()

@@ -100,24 +100,9 @@ namespace GUI.Forms.Customers
                 BackColor = Color.Transparent
             };
 
-            var btnCloseTop = new Button
-            {
-                Text = "✕",
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(40, 255, 255, 255),
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Size = new Size(32, 32),
-                Location = new Point(pnlHeader.Width - 44, 18),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            btnCloseTop.FlatAppearance.BorderSize = 0;
-            btnCloseTop.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
             pnlHeader.Controls.Add(lblTitle);
             pnlHeader.Controls.Add(lblSubtitle);
-            pnlHeader.Controls.Add(btnCloseTop);
 
             // 2. Toolbar
             var pnlToolbar = new Panel
@@ -135,17 +120,19 @@ namespace GUI.Forms.Customers
 
             btnAddNew = new Button
             {
-                Text = "➕ Thêm mới",
+                Text = "Thêm mới",
                 Font = new Font("Segoe UI Semibold", 9F),
-                ForeColor = Primary,
-                BackColor = PrimaryLight,
+                ForeColor = Color.White,
+                BackColor = Primary,
                 FlatStyle = FlatStyle.Flat,
                 Cursor = Cursors.Hand,
                 Dock = DockStyle.Right,
-                Width = 105,
+                Width = 120,
+                TextAlign = ContentAlignment.MiddleCenter,
+                AutoSize = false,
                 Margin = Padding.Empty
             };
-            btnAddNew.FlatAppearance.BorderColor = Color.FromArgb(186, 230, 253);
+            btnAddNew.FlatAppearance.BorderSize = 0;
             btnAddNew.Click += async (s, e) => await OpenAddNewDialogAsync();
 
             var pnlSearchBox = new Panel
@@ -161,24 +148,6 @@ namespace GUI.Forms.Customers
                 e.Graphics.DrawRectangle(p, 0, 0, pnlSearchBox.Width - 1, pnlSearchBox.Height - 1);
             };
 
-            btnClearSearch = new Button
-            {
-                Text = "✕",
-                Font = new Font("Segoe UI", 9F, FontStyle.Bold),
-                ForeColor = TextMuted,
-                BackColor = Color.Transparent,
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Dock = DockStyle.Right,
-                Width = 26,
-                Visible = false
-            };
-            btnClearSearch.FlatAppearance.BorderSize = 0;
-            btnClearSearch.Click += (s, e) =>
-            {
-                txtSearch.Text = "";
-                txtSearch.Focus();
-            };
 
             txtSearch = new TextBox
             {
@@ -295,26 +264,7 @@ namespace GUI.Forms.Customers
                 e.Graphics.DrawLine(p, 0, 0, pnlFooter.Width, 0);
             };
 
-            btnWalkIn = new Button
-            {
-                Text = "👤 Khách lẻ",
-                Font = new Font("Segoe UI Semibold", 9F),
-                ForeColor = TextDark,
-                BackColor = Color.FromArgb(241, 245, 249),
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Dock = DockStyle.Left,
-                Width = 140,
-                Height = 36
-            };
-            btnWalkIn.FlatAppearance.BorderColor = BorderColor;
-            btnWalkIn.Click += (s, e) =>
-            {
-                IsWalkInCustomer = true;
-                SelectedCustomer = null;
-                DialogResult = DialogResult.OK;
-                Close();
-            };
+      
 
             btnSelect = new Button
             {

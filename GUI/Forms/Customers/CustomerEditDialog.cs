@@ -58,6 +58,7 @@ namespace GUI.Forms.Customers
             ClientSize = new Size(460, 360);
             StartPosition = FormStartPosition.CenterParent;
             FormBorderStyle = FormBorderStyle.FixedDialog;
+            ControlBox = false;
             MaximizeBox = false;
             MinimizeBox = false;
             BackColor = Color.FromArgb(248, 250, 252);
@@ -102,24 +103,8 @@ namespace GUI.Forms.Customers
                 BackColor = Color.Transparent
             };
 
-            var btnCloseTop = new Button
-            {
-                Text = "✕",
-                Font = new Font("Segoe UI", 11F, FontStyle.Bold),
-                ForeColor = Color.White,
-                BackColor = Color.FromArgb(40, 255, 255, 255),
-                FlatStyle = FlatStyle.Flat,
-                Cursor = Cursors.Hand,
-                Size = new Size(32, 32),
-                Location = new Point(pnlHeader.Width - 44, 18),
-                Anchor = AnchorStyles.Top | AnchorStyles.Right
-            };
-            btnCloseTop.FlatAppearance.BorderSize = 0;
-            btnCloseTop.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
-
             pnlHeader.Controls.Add(lblTitle);
             pnlHeader.Controls.Add(lblSubtitle);
-            pnlHeader.Controls.Add(btnCloseTop);
 
             // 2. Body
             var pnlBody = new Panel
