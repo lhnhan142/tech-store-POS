@@ -71,15 +71,18 @@ namespace GUI.Forms.Main
                 new Page("Báo cáo",  "Báo cáo đổi trả",      () => AsChild(_sp!.GetRequiredService<frmBaoCaoDoiTra>())),
             });
 
-            _alertPage = _pages.First(p => p.Text == AlertPageText);
-            _posPage = _pages.First(p => p.Text == "Bán hàng (POS)");
+            _pages.RemoveAll(p => !CanAccessPage(p));
+
+            _alertPage = _pages.FirstOrDefault(p => p.Text == AlertPageText);
+            _posPage = _pages.FirstOrDefault(p => p.Text == "Bán hàng (POS)");
 
             BuildMenu();
             BuildSidebar();
             Load += (_, _) =>
             {
                 UpdateUserHeader();
-                NavigateTo(_pages[0]); // mặc định mở trang đầu tiên
+                if (_pages.Count > 0)
+                    NavigateTo(_pages[0]); // mặc định mở trang đầu tiên được phép
             };
 
             // Huy hiệu cảnh báo: cập nhật lúc mở app và mỗi khi tồn kho thay đổi (nhập/xuất/kiểm kê...)
@@ -98,6 +101,55 @@ namespace GUI.Forms.Main
             string name = AppSession.CurrentFullName ?? "Quản trị viên";
             string role = AppSession.CurrentRole ?? "Admin";
             lblUserInfo.Text = $"👤 {name}  •  {role}";
+        }
+
+        /// <summary>
+        /// Quy tắc ẩn menu/sidebar theo 4 vai trò của hệ thống.
+        /// Đây chỉ là ẩn giao diện; service/BLL vẫn giữ kiểm tra quyền nghiệp vụ riêng.
+        /// </summary>
+        private static bool CanAccessPage(Page page)
+        {
+            string role = AppSession.CurrentRole ?? RoleNames.Admin;
+
+            return role switch
+            {
+                RoleNames.Admin => true,
+
+                RoleNames.Manager => page.Group switch
+                {
+                    "Bán hàng" => true,
+                    "Kho" => true,
+                    "Nhân sự" => false,
+                    "Báo cáo" => true,
+                    _ => false
+                },
+
+                RoleNames.Sales => page.Text switch
+                {
+                    "Bán hàng (POS)" => true,
+                    "Tư vấn Build PC" => true,
+                    "Quản lý đơn hàng" => true,
+                    "Khách hàng & Tích điểm" => true,
+                    "Yêu cầu đổi trả" => true,
+                    _ => false
+                },
+
+                RoleNames.Warehouse => page.Text switch
+                {
+                    "Sản phẩm" => true,
+                    "Danh mục" => true,
+                    "Thương hiệu" => true,
+                    "Nhà cung cấp" => true,
+                    "Phiếu nhập kho" => true,
+                    "Phiếu xuất kho" => true,
+                    "Kiểm kê kho" => true,
+                    "Cảnh báo tồn kho" => true,
+                    "Nhận hàng hoàn" => true,
+                    _ => false
+                },
+
+                _ => false
+            };
         }
 
         // ------------------------------------------------ Dựng phần động
@@ -214,6 +266,13 @@ namespace GUI.Forms.Main
         // ------------------------------------------------- Điều hướng
         private void NavigateTo(Page page)
         {
+            if (!CanAccessPage(page))
+            {
+                MessageBox.Show("Tài khoản của bạn không có quyền truy cập chức năng này.",
+                    "Phân quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
             if (_current == page) return;
 
             var old = pnlContent.Controls.Cast<Control>().FirstOrDefault();
@@ -296,9 +355,12 @@ namespace GUI.Forms.Main
             {
                 // Không tạo lại POSControl: giỏ hàng đang có được giữ nguyên,
                 // các món từ Build PC sẽ được cộng dồn vào giỏ hiện tại.
-                NavigateTo(_posPage!);
-                if (_posView != null)
-                    _posView.AddItemsToCart(items);
+                if (_posPage != null)
+                {
+                    NavigateTo(_posPage);
+                    if (_posView != null)
+                        _posView.AddItemsToCart(items);
+                }
             };
             return AsChild(frm);
         }
