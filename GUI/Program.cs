@@ -32,7 +32,9 @@ namespace GUI
                 {
                     // 1. Database
                     var cs = context.Configuration.GetConnectionString("DefaultConnection");
-                    services.AddDbContext<AppDbContext>(o => o.UseSqlServer(cs));
+                    // Dùng chuỗi kết nối đã được DatabaseBootstrapper kiểm tra (có thể đã đổi sang
+                    // .\SQLEXPRESS hoặc LocalDB trên máy mới); chưa có thì dùng chuỗi trong appsettings.json
+                    services.AddDbContext<AppDbContext>(o => o.UseSqlServer(DatabaseBootstrapper.ConnectionString ?? cs));
 
                     // 2. Repositories (DAL)
                     services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -119,6 +121,12 @@ namespace GUI
                 .Build();
 
             ServiceProvider = host.Services;
+
+            // Máy mới: tự dò SQL Server và tạo CSDL lần đầu từ database.sql + seed_web_linhkien.sql
+            // nhúng trong exe. Máy đã có CSDL đầy đủ thì chỉ kiểm tra nhanh rồi chạy tiếp.
+            var configuredCs = host.Services.GetRequiredService<IConfiguration>().GetConnectionString("DefaultConnection");
+            if (!DatabaseBootstrapper.EnsureDatabase(configuredCs))
+                return;
 
             // Chạy riêng từng màn hình nếu truyền tham số dòng lệnh (tiện lợi cho việc test nhanh)
             if (args.Contains("--supplier"))

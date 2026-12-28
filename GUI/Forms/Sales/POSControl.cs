@@ -904,7 +904,10 @@ namespace GUI.Forms.Sales
                 p.BrandName,
                 imagePath,
                 p.Specs);
-            dlg.ShowDialog(this);
+
+            // Bấm "Thêm vào giỏ" trong hộp thoại = như bấm vào thẻ sản phẩm (AddToCart tự kiểm tra tồn kho)
+            if (dlg.ShowDialog(this) == DialogResult.OK)
+                AddToCart(p.Id, p.Name, p.Price, p.Stock, imagePath);
         }
 
         private void OpenCompareForm()

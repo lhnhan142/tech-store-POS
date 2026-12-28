@@ -19,6 +19,17 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <!-- Nhúng 2 script CSDL vào exe để tự tạo CSDL khi chạy trên máy mới (GUI/Services/DatabaseBootstrapper.cs) -->
+    <EmbeddedResource Include="..\Database\database.sql" LogicalName="TechStorePOS.Database.database.sql" />
+    <EmbeddedResource Include="..\Database\seed_web_linhkien.sql" LogicalName="TechStorePOS.Database.seed_web_linhkien.sql" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <!-- Bản Release/publish không kèm file .pdb -->
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
     <!-- Chép appsettings.json sang thư mục chạy để Program.cs đọc được chuỗi kết nối -->
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

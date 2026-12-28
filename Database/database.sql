@@ -298,18 +298,19 @@ IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'Targus') INSERT INTO Brands (
 IF NOT EXISTS (SELECT 1 FROM Brands WHERE Name = N'DXRacer') INSERT INTO Brands (Name) VALUES (N'DXRacer');
 
 -- Thêm Sản phẩm (không tạo trùng khi chạy lại script)
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456789') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Logitech G102', '880123456789', 390000, 50, 'g102.jpg', 1);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456790') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Razer DeathAdder Essential', '880123456790', 550000, 30, 'razer_da.jpg', 1);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456791') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím cơ Akko 3087', '880123456791', 1200000, 20, 'akko3087.jpg', 2);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456792') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím DareU EK810', '880123456792', 600000, 45, 'dareu.jpg', 2);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456793') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe HyperX Cloud II', '880123456793', 1800000, 15, 'hyperx.jpg', 3);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456794') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe Sony WH-1000XM4', '880123456794', 6500000, 10, 'sony.jpg', 3);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456795') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Màn hình LG 24MP60G', '880123456795', 3200000, 25, 'lg24.jpg', 4);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456796') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Lót chuột Corsair MM300', '880123456796', 350000, 100, 'corsair.jpg', 5);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456801') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột không dây Logitech MX Master 3S', '880123456801', 2500000, 15, 'mxmaster3s.jpg', 1);
+-- Danh mục lấy theo tên, không gán cứng Id: Id tự tăng có thể lệch giữa các máy
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456789') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Logitech G102', '880123456789', 390000, 50, 'g102.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Chuột máy tính'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456790') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột Razer DeathAdder Essential', '880123456790', 550000, 30, 'razer_da.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Chuột máy tính'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456791') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím cơ Akko 3087', '880123456791', 1200000, 20, 'akko3087.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Bàn phím'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456792') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Bàn phím DareU EK810', '880123456792', 600000, 45, 'dareu.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Bàn phím'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456793') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe HyperX Cloud II', '880123456793', 1800000, 15, 'hyperx.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Tai nghe'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456794') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Tai nghe Sony WH-1000XM4', '880123456794', 6500000, 10, 'sony.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Tai nghe'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456795') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Màn hình LG 24MP60G', '880123456795', 3200000, 25, 'lg24.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Màn hình'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456796') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Lót chuột Corsair MM300', '880123456796', 350000, 100, 'corsair.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Lót chuột'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456801') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Chuột không dây Logitech MX Master 3S', '880123456801', 2500000, 15, 'mxmaster3s.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Chuột máy tính'));
 -- RAM/SSD có trong seed_web_linhkien.sql với danh mục riêng, không seed lại ở đây
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456815') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Balo Laptop Targus 15.6 inch', '880123456815', 750000, 60, 'balo.jpg', 8);
-IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456818') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Ghế Gaming DXRacer Master Series', '880123456818', 8500000, 5, 'dxracer.jpg', 10);
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456815') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Balo Laptop Targus 15.6 inch', '880123456815', 750000, 60, 'balo.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Balo & Túi chống sốc'));
+IF NOT EXISTS (SELECT 1 FROM Products WHERE Barcode = '880123456818') INSERT INTO Products (Name, Barcode, Price, StockQuantity, ImageUrl, CategoryId) VALUES (N'Ghế Gaming DXRacer Master Series', '880123456818', 8500000, 5, 'dxracer.jpg', (SELECT MIN(Id) FROM Categories WHERE Name = N'Ghế & Bàn Gaming'));
 
 -- Gán BrandId cho sản phẩm (luôn lấy Id nhỏ nhất nếu tên thương hiệu bị trùng)
 UPDATE p SET BrandId = b.MinId
@@ -330,41 +331,86 @@ IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0912345671') INSERT INTO C
 IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0000000000') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Khách Lẻ (Vãng lai)', '0000000000', 0);
 IF NOT EXISTS (SELECT 1 FROM Customers WHERE Phone = '0912345677') INSERT INTO Customers (Name, Phone, RewardPoints) VALUES (N'Trịnh Công Sơn', '0912345677', 1500);
 
--- Thêm Phiếu nhập kho (Receipts)
-INSERT INTO InventoryReceipts (SupplierId, UserId, ReceiptDate, TotalAmount) VALUES 
-(1, 5, GETDATE(), 19500000), 
-(3, 5, DATEADD(day, -1, GETDATE()), 35000000),
-(4, 8, DATEADD(day, -2, GETDATE()), 85000000);
+-- Thêm Phiếu nhập kho và chi tiết (chỉ khi bảng còn trống, nên chạy lại script không bị nhân đôi).
+-- Sản phẩm, nhà cung cấp, người lập lấy theo mã vạch / tên / username thay vì gán cứng Id.
+IF NOT EXISTS (SELECT 1 FROM InventoryReceipts)
+BEGIN
+    DECLARE @kho1 INT = (SELECT Id FROM Users WHERE Username = 'kho1');
+    DECLARE @kho2 INT = (SELECT Id FROM Users WHERE Username = 'kho2');
+    DECLARE @r1 INT, @r2 INT, @r3 INT;
 
--- Thêm Chi tiết nhập kho
-INSERT INTO InventoryReceiptDetails (ReceiptId, ProductId, Quantity, UnitPrice) VALUES 
-(1, 1, 50, 390000),
-(2, 10, 10, 1450000),
-(2, 11, 5, 2300000),
-(3, 13, 5, 8500000);
+    INSERT INTO InventoryReceipts (SupplierId, UserId, ReceiptDate, TotalAmount)
+    SELECT Id, @kho1, GETDATE(), 19500000 FROM Suppliers WHERE Name = N'Công ty TNHH Logitech Việt Nam';
+    SET @r1 = CASE WHEN @@ROWCOUNT = 1 THEN SCOPE_IDENTITY() END;
 
--- Thêm Hóa đơn bán hàng (Orders)
-INSERT INTO Orders (CustomerId, UserId, OrderDate, TotalAmount, DiscountAmount, Status, PaymentMethod) VALUES 
-(1, 3, GETDATE(), 1590000, 0, 1, 0), 
-(3, 3, GETDATE(), 3400000, 0, 1, 1), 
-(4, 6, GETDATE(), 2500000, 100000, 1, 2), 
-(4, 3, DATEADD(day, -1, GETDATE()), 750000, 0, 1, 0), 
-(2, 6, DATEADD(day, -1, GETDATE()), 6200000, 200000, 1, 1), 
-(5, 7, GETDATE(), 1990000, 0, 0, 1), 
-(1, 3, DATEADD(day, -2, GETDATE()), 1450000, 0, 2, 0), 
-(3, 6, DATEADD(day, -3, GETDATE()), 1650000, 0, 3, 2); 
+    INSERT INTO InventoryReceipts (SupplierId, UserId, ReceiptDate, TotalAmount)
+    SELECT Id, @kho1, DATEADD(day, -1, GETDATE()), 35000000 FROM Suppliers WHERE Name = N'Công ty TNHH Máy tính Phong Vũ';
+    SET @r2 = CASE WHEN @@ROWCOUNT = 1 THEN SCOPE_IDENTITY() END;
 
--- Thêm Chi tiết hóa đơn bán hàng
-INSERT INTO OrderDetails (OrderId, ProductId, Quantity, UnitPrice) VALUES 
-(1, 1, 1, 390000),
-(1, 3, 1, 1200000),
-(2, 11, 1, 3400000),
-(3, 9, 1, 2500000),
-(4, 8, 2, 350000),
-(5, 6, 1, 6200000),
-(6, 4, 1, 1990000),
-(7, 10, 1, 1450000),
-(8, 2, 3, 550000);
+    INSERT INTO InventoryReceipts (SupplierId, UserId, ReceiptDate, TotalAmount)
+    SELECT Id, @kho2, DATEADD(day, -2, GETDATE()), 85000000 FROM Suppliers WHERE Name = N'GearVN Cung ứng sỉ';
+    SET @r3 = CASE WHEN @@ROWCOUNT = 1 THEN SCOPE_IDENTITY() END;
+
+    -- Chi tiết nhập kho (tổng từng phiếu khớp TotalAmount ở trên)
+    INSERT INTO InventoryReceiptDetails (ReceiptId, ProductId, Quantity, UnitPrice)
+    SELECT v.ReceiptId, p.Id, v.Quantity, v.UnitPrice
+    FROM (VALUES
+        (@r1, '880123456789', 50, 390000),    -- Chuột Logitech G102: 19.500.000
+        (@r2, '880123456794', 5,  5000000),   -- Tai nghe Sony WH-1000XM4: 25.000.000
+        (@r2, '880123456795', 4,  2500000),   -- Màn hình LG 24MP60G: 10.000.000
+        (@r3, '880123456818', 10, 8500000)    -- Ghế DXRacer: 85.000.000
+    ) AS v(ReceiptId, Barcode, Quantity, UnitPrice)
+    JOIN Products p ON p.Barcode = v.Barcode
+    WHERE v.ReceiptId IS NOT NULL;
+END;
+
+-- Thêm Đơn hàng mẫu (Orders, bảng phiên bản đầu) và chi tiết, chỉ khi bảng còn trống.
+IF NOT EXISTS (SELECT 1 FROM Orders)
+BEGIN
+    DECLARE @bh1 INT = (SELECT Id FROM Users WHERE Username = 'banhang1');
+    DECLARE @bh3 INT = (SELECT Id FROM Users WHERE Username = 'banhang3');
+    DECLARE @bh4 INT = (SELECT Id FROM Users WHERE Username = 'banhang4');
+    DECLARE @ordered TABLE (Seq INT, OrderId INT);
+
+    -- Seq dùng để nối đơn với chi tiết bên dưới; khách hàng lấy theo số điện thoại.
+    MERGE INTO Orders AS t
+    USING (
+        SELECT v.Seq, cu.CustomerId, v.UserId, v.OrderDate, v.TotalAmount, v.DiscountAmount, v.Status, v.PaymentMethod
+        FROM (VALUES
+        (1, '0901000001', @bh1, GETDATE(),                     1590000, 0,      1, 0),
+        (2, '0912345671', @bh1, GETDATE(),                     3400000, 0,      1, 1),
+        (3, '0000000000', @bh3, GETDATE(),                     2500000, 100000, 1, 2),
+        (4, '0000000000', @bh1, DATEADD(day, -1, GETDATE()),   750000,  0,      1, 0),
+        (5, '0901000002', @bh3, DATEADD(day, -1, GETDATE()),   6200000, 200000, 1, 1),
+        (6, '0912345677', @bh4, GETDATE(),                     1990000, 0,      0, 1),
+        (7, '0901000001', @bh1, DATEADD(day, -2, GETDATE()),   1450000, 0,      2, 0),
+        (8, '0912345671', @bh3, DATEADD(day, -3, GETDATE()),   1650000, 0,      3, 2)
+    ) AS v(Seq, Phone, UserId, OrderDate, TotalAmount, DiscountAmount, Status, PaymentMethod)
+    OUTER APPLY (SELECT MIN(c.Id) AS CustomerId FROM Customers c WHERE c.Phone = v.Phone) AS cu
+    ) AS s
+    ON 1 = 0
+    WHEN NOT MATCHED THEN
+        INSERT (CustomerId, UserId, OrderDate, TotalAmount, DiscountAmount, Status, PaymentMethod)
+        VALUES (s.CustomerId, s.UserId, s.OrderDate, s.TotalAmount, s.DiscountAmount, s.Status, s.PaymentMethod)
+    OUTPUT s.Seq, inserted.Id INTO @ordered (Seq, OrderId);
+
+    -- Chi tiết hóa đơn bán hàng (sản phẩm lấy theo mã vạch)
+    INSERT INTO OrderDetails (OrderId, ProductId, Quantity, UnitPrice)
+    SELECT o.OrderId, p.Id, v.Quantity, v.UnitPrice
+    FROM (VALUES
+        (1, '880123456789', 1, 390000),    -- Chuột Logitech G102
+        (1, '880123456791', 1, 1200000),   -- Bàn phím cơ Akko 3087
+        (2, '880123456795', 1, 3400000),   -- Màn hình LG 24MP60G
+        (3, '880123456801', 1, 2500000),   -- Chuột Logitech MX Master 3S
+        (4, '880123456796', 2, 350000),    -- Lót chuột Corsair MM300
+        (5, '880123456794', 1, 6200000),   -- Tai nghe Sony WH-1000XM4
+        (6, '880123456792', 1, 1990000),   -- Bàn phím DareU EK810
+        (7, '880123456793', 1, 1450000),   -- Tai nghe HyperX Cloud II
+        (8, '880123456790', 3, 550000)     -- Chuột Razer DeathAdder Essential
+    ) AS v(Seq, Barcode, Quantity, UnitPrice)
+    JOIN @ordered o ON o.Seq = v.Seq
+    JOIN Products p ON p.Barcode = v.Barcode;
+END;
 GO
 
 
