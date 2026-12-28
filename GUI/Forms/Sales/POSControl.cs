@@ -23,8 +23,8 @@ namespace GUI.Forms.Sales
     public partial class POSControl : UserControl
     {
         private const int MinCardWidth = 260;
-        // CSDL mới có >1000 sản phẩm: chỉ vẽ một phần trước, bấm "Hiện thêm" để tải tiếp.
-        private const int CardsPerPage = 120;
+        // Phân trang POS: hiển thị tối đa 20 sản phẩm trên mỗi trang.
+        private const int CardsPerPage = 20;
         private const int CardGap = 16;
         private const int GridPad = 16; // lề trên và dưới của lưới
         private static readonly CultureInfo Vi = new("vi-VN");
@@ -45,7 +45,7 @@ namespace GUI.Forms.Sales
         private readonly Dictionary<string, string> _facets = new(StringComparer.OrdinalIgnoreCase);
         private string _selectedBrand = "";
         private int _selectedCategoryId = 0; // 0 = Tất cả
-        private int _visibleCardCount = CardsPerPage;
+        private int _currentPage = 0;
         private const int WalkInCustomerId = 4; // Id của "Khách Lẻ (Vãng lai)" trong database.sql
         private ShippingInfo _shipping = new(false, 0, "", "");
         private readonly List<ProductCompareDTO> _compareItems = new();
@@ -615,7 +615,7 @@ namespace GUI.Forms.Sales
         private void ApplyFilter(bool resetPage = true)
         {
             string keyword = Normalize(txtSearch.Text.Trim());
-            if (resetPage) _visibleCardCount = CardsPerPage; // mỗi lần lọc/tìm kiếm bắt đầu từ trang đầu
+            if (resetPage) _currentPage = 0; // mỗi lần lọc/tìm kiếm bắt đầu từ trang đầu
 
             // Bộ lọc hãng/thông số chỉ có hiệu lực khi đang ở một danh mục cụ thể.
             bool useFacets = _selectedCategoryId != 0;
@@ -662,10 +662,18 @@ namespace GUI.Forms.Sales
                     Location = new Point(8, GridPad)
                 });
             }
-            foreach (var p in products.Take(_visibleCardCount))
+            int totalPages = Math.Max(1, (int)Math.Ceiling(products.Count / (double)CardsPerPage));
+            if (_currentPage >= totalPages) _currentPage = totalPages - 1;
+
+            var pageItems = products
+                .Skip(_currentPage * CardsPerPage)
+                .Take(CardsPerPage)
+                .ToList();
+
+            foreach (var p in pageItems)
             {
                 var card = new ucProductCard();
-                string? img = ImagePathOf(p.ImageFile);   // ĐỔI 4: truyền đường dẫn ảnh thay vì null
+                string? img = ImagePathOf(p.ImageFile);
                 card.SetData(p.Id, p.Name, p.Price, p.Stock, img);
                 card.ProductClicked += (s, id) => AddToCart(p.Id, p.Name, p.Price, p.Stock, img);
                 card.DetailRequested += (_, id) => OpenProductDetail(p, img);
@@ -674,25 +682,69 @@ namespace GUI.Forms.Sales
                 pnlGrid.Controls.Add(card);
             }
 
-            if (products.Count > _visibleCardCount)
+            if (totalPages > 1)
             {
-                var more = new Button
+                var pager = new Panel
                 {
-                    Name = "btnShowMore",
-                    Text = $"Hiện thêm ({products.Count - _visibleCardCount} sản phẩm)",
+                    Name = "pnlPagination",
+                    Size = new Size(360, 42),
+                    BackColor = Color.Transparent
+                };
+
+                var btnPrev = new Button
+                {
+                    Text = "← Trước",
+                    Size = new Size(90, 36),
+                    Location = new Point(0, 3),
                     FlatStyle = FlatStyle.Flat,
                     BackColor = Color.White,
                     ForeColor = TextDark,
-                    Font = new Font("Segoe UI", 10F, FontStyle.Bold),
-                    Cursor = Cursors.Hand
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    Enabled = _currentPage > 0
                 };
-                more.FlatAppearance.BorderColor = Color.FromArgb(210, 214, 224);
-                more.Click += (_, _) =>
+                btnPrev.FlatAppearance.BorderColor = Color.FromArgb(210, 214, 224);
+                btnPrev.Click += (_, _) =>
                 {
-                    _visibleCardCount += CardsPerPage;
-                    ApplyFilter(resetPage: false);
+                    if (_currentPage > 0)
+                    {
+                        _currentPage--;
+                        ApplyFilter(resetPage: false);
+                    }
                 };
-                pnlGrid.Controls.Add(more);
+
+                var lblPage = new Label
+                {
+                    Text = $"Trang {_currentPage + 1} / {totalPages}",
+                    Size = new Size(160, 36),
+                    Location = new Point(100, 3),
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                    ForeColor = TextDark
+                };
+
+                var btnNext = new Button
+                {
+                    Text = "Sau →",
+                    Size = new Size(90, 36),
+                    Location = new Point(270, 3),
+                    FlatStyle = FlatStyle.Flat,
+                    BackColor = Color.White,
+                    ForeColor = TextDark,
+                    Font = new Font("Segoe UI", 9F, FontStyle.Bold),
+                    Enabled = _currentPage < totalPages - 1
+                };
+                btnNext.FlatAppearance.BorderColor = Color.FromArgb(210, 214, 224);
+                btnNext.Click += (_, _) =>
+                {
+                    if (_currentPage < totalPages - 1)
+                    {
+                        _currentPage++;
+                        ApplyFilter(resetPage: false);
+                    }
+                };
+
+                pager.Controls.AddRange([btnPrev, lblPage, btnNext]);
+                pnlGrid.Controls.Add(pager);
             }
 
             pnlGrid.ResumeLayout(false);
@@ -734,12 +786,14 @@ namespace GUI.Forms.Sales
             int rows = cards.Count == 0 ? 0 : (cards.Count + cols - 1) / cols;
             int contentHeight = topPad + rows * (cardHeight + CardGap);
 
-            var more = pnlGrid.Controls.OfType<Button>().FirstOrDefault(b => b.Name == "btnShowMore");
-            if (more != null)
+            var pager = pnlGrid.Controls.OfType<Panel>().FirstOrDefault(p => p.Name == "pnlPagination");
+            if (pager != null)
             {
-                more.Size = new Size(cardWidth, 38);
-                more.Location = new Point(0, contentHeight + CardGap);
-                contentHeight += CardGap + 38;
+                pager.Location = new Point(
+                    Math.Max(GridPad, (available - pager.Width) / 2),
+                    contentHeight + CardGap);
+                pager.Anchor = AnchorStyles.None;
+                contentHeight += CardGap + pager.Height;
             }
 
             contentHeight += GridPad;
