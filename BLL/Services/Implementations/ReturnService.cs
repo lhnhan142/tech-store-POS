@@ -67,6 +67,10 @@ namespace BLL.Services.Implementations
             decimal totalRefund = 0m;
             var returnItems = new List<ReturnItem>();
 
+            // Phần tiền hàng khách trả bằng điểm không được hoàn thành tiền (điểm được hoàn riêng
+            // khi hoàn tất yêu cầu). Hệ số = tiền hàng thực trả / tổng LineTotal của hóa đơn.
+            decimal paidFactor = LoyaltyRules.PaidByMoneyFactor(invoice.Items.Sum(i => i.LineTotal), invoice.PointsDiscountAmount);
+
             foreach (var itemDto in dto.Items)
             {
                 if (itemDto.Qty <= 0)
@@ -93,7 +97,7 @@ namespace BLL.Services.Implementations
 
                 // Tính tiền hoàn cho dòng này
                 // RefundAmount = LineTotal / Qty × số lượng trả (làm tròn về phía xuống để an toàn)
-                decimal unitRefund = invoiceItem.LineTotal / invoiceItem.Qty;
+                decimal unitRefund = invoiceItem.LineTotal / invoiceItem.Qty * paidFactor;
                 decimal refundForLine = Math.Round(unitRefund * itemDto.Qty, 2, MidpointRounding.ToEven);
                 totalRefund += refundForLine;
 
@@ -538,8 +542,10 @@ namespace BLL.Services.Implementations
                 // ---- 6b. Điều chỉnh điểm theo tỷ lệ tiền đã trả ----
                 // Trả hàng: thu hồi điểm tích tương ứng, hoàn lại điểm đã dùng.
                 // Mỗi yêu cầu chỉ ghi một dòng (unique theo ReturnRequestId) nên các lần trả từng phần không chồng chéo.
-                decimal refundRatio = invoice.TotalAmount > 0
-                    ? Math.Min(1m, request.TotalRefund / invoice.TotalAmount)
+                // Tỷ lệ tính trên tiền hàng đã trả (không gồm phí ship) để trả hết hàng = hoàn đủ điểm đã dùng.
+                decimal goodsPaid = invoice.TotalAmount - invoice.ShippingFee;
+                decimal refundRatio = goodsPaid > 0
+                    ? Math.Min(1m, request.TotalRefund / goodsPaid)
                     : 0m;
                 int revokePoints = (int)Math.Round(invoice.PointsEarned * refundRatio, 0, MidpointRounding.AwayFromZero);
                 int restorePoints = (int)Math.Round(invoice.PointsRedeemed * refundRatio, 0, MidpointRounding.AwayFromZero);

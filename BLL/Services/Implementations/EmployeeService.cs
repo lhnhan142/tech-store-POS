@@ -69,6 +69,8 @@ namespace BLL.Services.Implementations
         public async Task<int> CreateAsync(CreateEmployeeDto dto)
         {
             ValidateDto(dto.EmployeeCode, dto.FullName, dto.BaseSalary);
+            ValidateContact(dto.PhoneNumber, dto.Email);
+            await EnsurePhoneNotUsedAsync(dto.PhoneNumber, null);
 
             var codeExists = await _uow.Employees.IsCodeExistsAsync(dto.EmployeeCode);
             if (codeExists)
@@ -102,6 +104,8 @@ namespace BLL.Services.Implementations
         public async Task UpdateAsync(UpdateEmployeeDto dto)
         {
             ValidateDto(dto.EmployeeCode, dto.FullName, dto.BaseSalary);
+            ValidateContact(dto.PhoneNumber, dto.Email);
+            await EnsurePhoneNotUsedAsync(dto.PhoneNumber, dto.Id);
 
             var employee = await _uow.Employees.GetByIdAsync(dto.Id);
             if (employee == null)
@@ -176,6 +180,29 @@ namespace BLL.Services.Implementations
 
             if (baseSalary < 0)
                 throw new BusinessException("Lương cơ bản không được âm.");
+        }
+
+        // Số điện thoại / email không bắt buộc, nhưng đã nhập thì phải đúng định dạng
+        private static void ValidateContact(string? phone, string? email)
+        {
+            if (!string.IsNullOrWhiteSpace(phone)
+                && !System.Text.RegularExpressions.Regex.IsMatch(phone.Trim(), @"^0\d{9}$"))
+                throw new BusinessException("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.");
+
+            if (!string.IsNullOrWhiteSpace(email)
+                && !System.Text.RegularExpressions.Regex.IsMatch(email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                throw new BusinessException("Email không đúng định dạng (ví dụ: ten@techstore.vn).");
+        }
+
+        // Hai nhân viên không được dùng chung một số điện thoại
+        private async Task EnsurePhoneNotUsedAsync(string? phone, int? excludeId)
+        {
+            if (string.IsNullOrWhiteSpace(phone)) return;
+            var p = phone.Trim();
+            var dup = (await _uow.Employees.FindAsync(e => e.PhoneNumber == p && (excludeId == null || e.Id != excludeId)))
+                .FirstOrDefault();
+            if (dup != null)
+                throw new BusinessException($"Số điện thoại {p} đã được dùng cho nhân viên {dup.EmployeeCode} - {dup.FullName}.");
         }
     }
 }

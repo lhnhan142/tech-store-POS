@@ -241,8 +241,15 @@ namespace BLL.Services.Implementations
 
             if (c.Invoices != null && c.Invoices.Any())
             {
-                var paidInvoices = c.Invoices.Where(i => i.Status == Common.Enums.InvoiceStatus.Paid).ToList();
-                totalSpent = paidInvoices.Sum(i => i.TotalAmount);
+                // Hóa đơn trả hàng một phần vẫn là một lần mua: tính vào số đơn / lần mua gần nhất,
+                // tổng chi tiêu trừ đi số tiền đã hoàn của các yêu cầu đổi trả đã hoàn tất.
+                var paidInvoices = c.Invoices
+                    .Where(i => i.Status == Common.Enums.InvoiceStatus.Paid
+                             || i.Status == Common.Enums.InvoiceStatus.PartiallyReturned)
+                    .ToList();
+                totalSpent = paidInvoices.Sum(i => i.TotalAmount - (i.ReturnRequests?
+                    .Where(r => r.Status == Common.Enums.ReturnStatus.Completed)
+                    .Sum(r => r.TotalRefund) ?? 0m));
                 totalInvoices = paidInvoices.Count;
                 lastPurchase = paidInvoices
                     .OrderByDescending(i => i.CreatedAt)

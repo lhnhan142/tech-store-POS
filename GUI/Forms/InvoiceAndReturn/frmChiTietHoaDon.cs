@@ -550,7 +550,10 @@ namespace GUI.Forms.InvoiceAndReturn
             // Tính tiền hoàn tạm tính
             if (row.Qty > 0)
             {
-                decimal unitRefund = row.LineTotal / row.Qty;
+                // Trừ phần khách đã trả bằng điểm (điểm được hoàn riêng) - khớp với ReturnService
+                decimal paidFactor = _invoice == null ? 1m : BLL.Helpers.LoyaltyRules.PaidByMoneyFactor(
+                    _invoice.Items.Sum(i => i.LineTotal), _invoice.PointsDiscountAmount);
+                decimal unitRefund = row.LineTotal / row.Qty * paidFactor;
                 row.RefundAmount = Math.Round(unitRefund * row.ReturnQty, 2, MidpointRounding.ToEven);
             }
             else

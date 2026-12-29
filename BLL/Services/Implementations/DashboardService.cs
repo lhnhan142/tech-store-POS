@@ -19,18 +19,21 @@ namespace BLL.Services.Implementations
             _uow = uow;
         }
 
-        public async Task<DashboardSummaryDto> GetSummaryAsync()
+        public async Task<DashboardSummaryDto> GetSummaryAsync(DateTime? fromDate = null, DateTime? toDate = null)
         {
-            // 1. Doanh thu và Đơn hàng từ Invoices & Orders
-            var allInvoices = (await _uow.Invoices.GetAllAsync()).ToList();
-            var allRefunds = (await _uow.Refunds.GetAllAsync()).ToList();
+            // 1. Doanh thu và Đơn hàng từ Invoices & Orders (lọc theo khoảng ngày nếu có, giống biểu đồ)
+            var start = fromDate?.Date ?? DateTime.MinValue;
+            var end = toDate.HasValue ? toDate.Value.Date.AddDays(1).AddTicks(-1) : DateTime.MaxValue;
+            var allInvoices = (await _uow.Invoices.FindAsync(i => i.CreatedAt >= start && i.CreatedAt <= end)).ToList();
+            var allRefunds = (await _uow.Refunds.FindAsync(r => r.RefundedAt >= start && r.RefundedAt <= end)).ToList();
             var allOrders = (await _uow.Repository<Order>().GetAllAsync()).ToList();
 
             decimal totalRevenue = 0;
             int totalOrders = 0;
             int completedOrders = 0;
 
-            if (allInvoices.Count > 0)
+            // Có lọc ngày thì luôn tính theo hóa đơn (khoảng ngày không có hóa đơn = 0), không lấy bảng Orders cũ
+            if (allInvoices.Count > 0 || fromDate.HasValue || toDate.HasValue)
             {
                 // Doanh thu = mọi hóa đơn không bị hủy (kể cả đã trả một phần/toàn bộ) trừ tiền đã hoàn.
                 // Trước đây chỉ lấy Paid nhưng vẫn trừ toàn bộ Refunds nên bị trừ hai lần phần hàng trả.

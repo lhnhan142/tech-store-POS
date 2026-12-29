@@ -611,6 +611,8 @@ namespace GUI.Forms.Sales
             AmountPaid = _total;
             if (txtPaid == null || pnlChangeCard == null) return;
             txtPaid.Text = _total.ToString("N0", VN);
+            // Nút "ĐÚNG SỐ TIỀN" phải theo tổng mới sau khi trừ điểm
+            if (btnExactAmount != null) btnExactAmount.Text = $"ĐÚNG SỐ TIỀN ({FormatMoney(_total)})";
             UpdateCashCalculations();
 
             // Chuyển khoản: mã QR/Cổng thanh toán cần số tiền mới.

@@ -36,7 +36,8 @@ namespace DAL.Repositories.Implementations
 
         public async Task<IEnumerable<Customer>> SearchAsync(string? keyword)
         {
-            var query = _dbSet.Include(c => c.Invoices).AsQueryable();
+            // Kèm yêu cầu đổi trả để tổng chi tiêu trừ được phần đã hoàn tiền
+            var query = _dbSet.Include(c => c.Invoices).ThenInclude(i => i.ReturnRequests).AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(keyword))
             {
@@ -50,7 +51,7 @@ namespace DAL.Repositories.Implementations
         public async Task<Customer?> GetWithInvoicesAsync(int id)
         {
             return await _dbSet
-                .Include(c => c.Invoices)
+                .Include(c => c.Invoices).ThenInclude(i => i.ReturnRequests)
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
 
