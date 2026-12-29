@@ -595,7 +595,7 @@ namespace GUI.Forms.Reports
         private async Task LoadBusinessPreviewAsync(IServiceScope scope)
         {
             var dashService = scope.ServiceProvider.GetRequiredService<IDashboardService>();
-            _cachedDashboard = await dashService.GetSummaryAsync();
+            _cachedDashboard = await dashService.GetSummaryAsync(_dtpFrom.Value.Date, _dtpTo.Value.Date);
             _cachedTopProducts = (await dashService.GetTopSellingProductsAsync(_dtpFrom.Value.Date, _dtpTo.Value.Date, 5)).ToList();
 
             _gridPreview.Columns.Clear();

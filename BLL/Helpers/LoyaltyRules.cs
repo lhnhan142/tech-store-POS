@@ -45,6 +45,16 @@ namespace BLL.Helpers
         }
 
         /// <summary>
+        /// Tỷ lệ tiền hàng khách trả bằng tiền (không tính phần trừ bằng điểm), dùng khi hoàn tiền trả hàng:
+        /// tiền hoàn = LineTotal × hệ số; phần điểm đã dùng được hoàn lại thành điểm.
+        /// </summary>
+        public static decimal PaidByMoneyFactor(decimal goodsLineTotal, decimal pointsDiscountAmount)
+        {
+            if (goodsLineTotal <= 0) return 1m;
+            return Math.Max(0m, goodsLineTotal - pointsDiscountAmount) / goodsLineTotal;
+        }
+
+        /// <summary>
         /// Số điểm tối đa có thể dùng cho một đơn: nhỏ hơn giữa số dư và
         /// số điểm tương ứng với toàn bộ tiền hàng sau chiết khấu.
         /// </summary>

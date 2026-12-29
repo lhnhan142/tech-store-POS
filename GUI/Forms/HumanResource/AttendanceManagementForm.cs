@@ -472,7 +472,7 @@ namespace GUI.Forms.HumanResource
                 HeaderText = "GIỜ VÀO",
                 DataPropertyName = nameof(AttendanceRecordDto.CheckIn),
                 Width = S(90),
-                DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter, Format = @"hh\:mm\:ss" }
             });
 
             _grid.Columns.Add(new DataGridViewTextBoxColumn
@@ -481,7 +481,7 @@ namespace GUI.Forms.HumanResource
                 HeaderText = "GIỜ RA",
                 DataPropertyName = nameof(AttendanceRecordDto.CheckOut),
                 Width = S(90),
-                DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter }
+                DefaultCellStyle = new DataGridViewCellStyle { Alignment = DataGridViewContentAlignment.MiddleCenter, Format = @"hh\:mm\:ss" }
             });
 
             _grid.Columns.Add(new DataGridViewTextBoxColumn
@@ -604,7 +604,7 @@ namespace GUI.Forms.HumanResource
                 {
                     EmployeeId = emp.Id,
                     Date = DateTime.Today,
-                    CheckInTime = DateTime.Now.TimeOfDay
+                    CheckInTime = TimeSpan.FromSeconds(Math.Floor(DateTime.Now.TimeOfDay.TotalSeconds)) // bỏ phần lẻ của giây
                 });
 
                 MessageBox.Show($"Check-in thành công cho nhân viên {emp.FullName} lúc {DateTime.Now:HH:mm}!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -633,7 +633,7 @@ namespace GUI.Forms.HumanResource
                 {
                     EmployeeId = emp.Id,
                     Date = DateTime.Today,
-                    CheckOutTime = DateTime.Now.TimeOfDay
+                    CheckOutTime = TimeSpan.FromSeconds(Math.Floor(DateTime.Now.TimeOfDay.TotalSeconds)) // bỏ phần lẻ của giây
                 });
 
                 MessageBox.Show($"Check-out thành công cho nhân viên {emp.FullName} lúc {DateTime.Now:HH:mm}!", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);

@@ -291,6 +291,12 @@ namespace GUI.Forms.Sales
             var btnAdd = new Button { Size = new Size(this.S(170), this.S(40)), Margin = new Padding(this.S(10), 0, 0, 0) };
             UiKit.StyleFlatButton(btnAdd, stock > 0 ? "Thêm vào giỏ" : "Hết hàng", primary: true);
             btnAdd.Enabled = stock > 0;
+            if (stock <= 0)
+            {
+                // Nút bị khóa: đổi sang màu xám để không trông như vẫn bấm được
+                btnAdd.BackColor = AppTheme.Border;
+                btnAdd.ForeColor = AppTheme.TextMuted;
+            }
             btnAdd.DialogResult = DialogResult.OK;
 
             var btnClose = new Button { Size = new Size(this.S(120), this.S(40)), Margin = Padding.Empty };

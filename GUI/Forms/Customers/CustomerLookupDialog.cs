@@ -33,7 +33,6 @@ namespace GUI.Forms.Customers
         public bool IsWalkInCustomer { get; private set; }
 
         private TextBox txtSearch = null!;
-        private Button btnClearSearch = null!;
         private DataGridView dgvCustomers = null!;
         private Label lblTotalResults = null!;
         private Button btnSelect = null!;
@@ -159,7 +158,6 @@ namespace GUI.Forms.Customers
             };
             txtSearch.TextChanged += (s, e) =>
             {
-                btnClearSearch.Visible = !string.IsNullOrEmpty(txtSearch.Text);
                 FilterList();
             };
             txtSearch.KeyDown += (s, e) =>
@@ -176,7 +174,6 @@ namespace GUI.Forms.Customers
             };
 
             pnlSearchBox.Controls.Add(txtSearch);
-            pnlSearchBox.Controls.Add(btnClearSearch);
 
             var pnlSearchWrapper = new Panel
             {

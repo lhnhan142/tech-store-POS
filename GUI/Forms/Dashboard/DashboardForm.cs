@@ -487,7 +487,7 @@ namespace GUI.Forms.Dashboard
                 DateTime fromDate = _dtpFrom.Value.Date;
                 DateTime toDate = _dtpTo.Value.Date.AddDays(1).AddSeconds(-1);
 
-                _currentSummary = await dashboardService.GetSummaryAsync();
+                _currentSummary = await dashboardService.GetSummaryAsync(fromDate, toDate);
                 var chartPoints = await dashboardService.GetDailyRevenueChartAsync(fromDate, toDate);
                 var topProducts = await dashboardService.GetTopSellingProductsAsync(fromDate, toDate, 5);
                 var stockCategories = await dashboardService.GetStockByCategoryAsync();
